@@ -121,6 +121,7 @@ class MockCompanySearch:
 
     name = "mock_apollo"
     label = "Apollo (mock)"
+    spent = 0.0
 
     async def search_companies(self, filters: IcpFilters) -> list[CompanyHit]:
         await asyncio.sleep(get_settings().demo_stage_latency)

@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-sonnet-5-5"
     anthropic_effort: Literal["low", "medium", "high"] = "low"  # Anthropic's start for writing
+    # A stronger model the web search can consult once for a plan (advisor tool). Empty = off.
+    anthropic_advisor_model: str = "claude-opus-5-5"
     apollo_api_key: SecretStr | None = None
     hunter_api_key: SecretStr | None = None
     pdl_api_key: SecretStr | None = None

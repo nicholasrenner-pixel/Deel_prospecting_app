@@ -74,7 +74,12 @@ def providers_for(domain: str, http: Http, order: list[ProviderName],
 
 
 def company_search(http: Http, settings: Settings | None = None) -> CompanySearch | None:
+    """Claude's web search with an Anthropic key, else Apollo's database, else the demo mock."""
     s = settings or get_settings()
+    if s.anthropic_api_key and s.anthropic_api_key.get_secret_value().strip():
+        from deel_signal.ai.company_finder import ClaudeCompanySearch  # imports the AI stack
+
+        return ClaudeCompanySearch()
     if key := _key(s, "apollo"):
         return Apollo(key, http)
     return MockCompanySearch() if s.demo_mode else None

@@ -8,6 +8,7 @@ import pandas as pd
 import pycountry
 import streamlit as st
 
+from deel_signal.ai.llm import AiError
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.dedupe import canonical_domain
@@ -53,18 +54,19 @@ def parse_domains(text: str, upload: bytes | None) -> tuple[list[str], list[str]
     return list(good), bad
 
 
-async def search_icp(filters: IcpFilters) -> tuple[str, list[CompanyHit]]:
+async def search_icp(filters: IcpFilters) -> tuple[str, list[CompanyHit], float]:
     http = Http(settings.user_agent, 1.0)
     try:
         search = company_search(http)
         if search is None:
-            return "", []
-        return search.label, await search.search_companies(filters)
+            return "", [], 0.0
+        hits = await search.search_companies(filters)
+        return search.label, hits, search.spent
     finally:
         await http.aclose()
 
 
-def run_discovery(domains: list[str]) -> None:
+def run_discovery(domains: list[str], hq_hints: dict[str, str] | None = None) -> None:
     if len(domains) > MAX_DOMAINS:
         st.warning(f"Running the first {MAX_DOMAINS} of {len(domains)} domains.",
                    icon=":material/warning:")
@@ -92,7 +94,7 @@ def run_discovery(domains: list[str]) -> None:
         render()
 
     render()
-    results = asyncio.run(discover(domains, on_update))
+    results = asyncio.run(discover(domains, on_update, hq_hints=hq_hints))
     progress.progress(1.0, text="Done")
 
     found = [r for r in results if r.company]
@@ -128,6 +130,7 @@ def run_discovery(domains: list[str]) -> None:
 by_domains, by_icp = st.tabs([":material/list: Domains or CSV",
                               ":material/filter_alt: ICP filters"])
 to_run: list[str] = []
+hints: dict[str, str] = {}
 with by_domains, st.form("discover"):
     text = st.text_area(
         "Company domains",
@@ -149,8 +152,10 @@ with by_domains, st.form("discover"):
 
 with by_icp, st.form("icp"):
     icp = active_config().icp
-    st.caption("Finds companies through a licensed company database (Apollo with a key; the "
-               "fictional demo companies in demo mode), then runs each through discovery.")
+    st.caption("Finds companies with Claude's web search (with an Anthropic key: about "
+               "$0.10–0.50 a search), a licensed company database (Apollo, with a key) or, in "
+               "demo mode, among the fictional demo companies. Then runs each through "
+               "discovery, which checks the HQ on the company's own site.")
     emp = st.slider("Employees", 10, 10000, (icp.employee_min, icp.employee_max), step=10)
     if settings.market:
         hq = [settings.market]
@@ -163,21 +168,36 @@ with by_icp, st.form("icp"):
     limit = st.slider("Companies to find", 1, MAX_DOMAINS, 10)
     if st.form_submit_button("Find companies and signals", icon=":material/filter_alt:",
                              type="primary"):
-        label, hits = asyncio.run(search_icp(IcpFilters(
-            employee_min=emp[0], employee_max=emp[1], hq_countries=hq, industries=industries,
-            limit=limit)))
+        try:
+            with st.spinner("Searching", show_time=True):
+                label, hits, spent = asyncio.run(search_icp(IcpFilters(
+                    employee_min=emp[0], employee_max=emp[1], hq_countries=hq,
+                    industries=industries, limit=limit)))
+        except AiError as e:
+            st.error(str(e), icon=":material/error:")
+            label, hits, spent = "-", [], 0.0
         if not label:
-            st.info("ICP search needs a company database: add APOLLO_API_KEY to .env, or turn "
-                    "on demo mode.", icon=":material/key:")
-        elif not hits:
+            st.info("ICP search needs ANTHROPIC_API_KEY (web search) or APOLLO_API_KEY in .env, "
+                    "or demo mode.", icon=":material/key:")
+        elif not hits and label != "-":
             st.info(f"{label} found no companies matching these filters.",
                     icon=":material/search_off:")
-        else:
-            st.caption(f"{label} found {len(hits)}: " + ", ".join(h.name for h in hits))
+        elif hits:
+            st.caption(f"{label} found {len(hits)}" + (f" for ${spent:.2f}" if spent else ""))
+            if any(h.reason for h in hits):
+                st.dataframe(
+                    pd.DataFrame([{"Company": h.name, "Domain": h.domain, "HQ": h.hq_country,
+                                   "Employees": h.employee_count, "Why it fits": h.reason,
+                                   "Evidence": h.evidence_url} for h in hits]),
+                    hide_index=True,
+                    column_config={"Evidence": st.column_config.LinkColumn(display_text="Open")},
+                    alt="Companies the web search found, why each fits and the page that shows it",
+                )
             to_run = [h.domain for h in hits]
+            hints = {h.domain: h.hq_country for h in hits if h.hq_country}
 
 if to_run:
-    run_discovery(to_run)
+    run_discovery(to_run, hints)
 
 st.subheader("Recent enrichment jobs")
 jobs = sorted(db.list_jobs(), key=lambda j: j.started_at, reverse=True)[:15]

@@ -1,0 +1,22 @@
+Find up to {{ f.limit }} real companies that fit this ideal customer profile for Deel (global payroll, Employer of Record and contractor payments):
+
+- Headquarters: {{ market or (countries | join(", ")) or "any country" }}
+- Employees: {{ f.employee_min }} to {{ f.employee_max }}
+- Industries: {{ f.industries | join(", ") if f.industries else "any" }}
+- Strongest fit: a company that hires, or has started hiring, outside its home country (job posts abroad, remote-anywhere roles, a new office abroad, recent funding to expand).
+
+Use web search. Rules:
+{% if market %}
+- Only companies whose headquarters you have confirmed are in {{ market }}. Hiring abroad is fine; a headquarters abroad is not.
+{% endif %}
+- domain is the company's own website (acme.com), never a directory, news site, job board or LinkedIn.
+- Don't search LinkedIn or use LinkedIn pages as evidence.
+- Company facts only: never return a person's name, email address or phone number.
+- reason is one sentence on why it fits, from what you found; evidence_url is the https page that shows it.
+- Leave out any company you can't confirm rather than guess.
+
+When you're done, call submit_companies once with the list.
+{% if advisor %}
+
+(Advisor: please keep your guidance under 80 words. I need a focused search plan, not a comprehensive one.)
+{% endif %}

@@ -32,7 +32,7 @@ from deel_signal.core.dedupe import canonical_domain
 from deel_signal.core.models import HttpCacheRow
 
 # LinkedIn data may only come from licensed providers; we never fetch it ourselves.
-BLOCKED_DOMAINS = ("linkedin.com",)
+BLOCKED_DOMAINS = ("linkedin.com", "linkedin.cn", "lnkd.in", "licdn.com")
 
 
 class ForbiddenHostError(RuntimeError):

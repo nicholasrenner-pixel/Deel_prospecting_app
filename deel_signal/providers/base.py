@@ -87,11 +87,14 @@ class CompanyHit(BaseModel):
     industry: str | None = None
     hq_country: str | None = None
     source: str
+    reason: str = ""  # why it fits, from a web search
+    evidence_url: str | None = None
 
 
 class CompanySearch(Protocol):
     name: str
     label: str
+    spent: float  # USD spent by this instance
 
     async def search_companies(self, filters: IcpFilters) -> list[CompanyHit]: ...
 
