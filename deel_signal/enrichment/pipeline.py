@@ -37,7 +37,7 @@ from deel_signal.enrichment.email_verify import verify_email
 from deel_signal.enrichment.personas import classify_persona, seniority_of
 from deel_signal.enrichment.phone_normalize import normalize_phone
 from deel_signal.enrichment.waterfall import run_waterfall
-from deel_signal.providers.base import EmailVerifier, ProviderError, RawContact
+from deel_signal.providers.base import EmailVerifier, ProviderError, RawContact, fv
 from deel_signal.providers.registry import active_providers_config, providers_for
 from deel_signal.seed import load_seed
 
@@ -195,14 +195,19 @@ async def _find_contacts(company: Company, f: Findings, http: Http, job: Enrichm
         mark(PROVIDERS, "skipped: domain is on the suppression list")
         mark(VERIFY, "skipped")
         return [], [f"{company.domain} is on the suppression list, so no contacts were looked up."]
-    if not providers:
-        mark(PROVIDERS, "skipped: no licensed provider configured")
-        mark(VERIFY, "skipped")
-        return [], ["No licensed contact provider is configured, so contacts are not available "
-                    "from licensed sources. Add a provider key in .env (see Settings)."]
-    known = [contact_to_raw(c, company.domain) for c in db.list_contacts(company.id)]
-    known += [RawContact(full_name=p.name, title=p.title, domain=company.domain)
+    listed = [RawContact(full_name=p.name, title=p.title, domain=company.domain,
+                         listed_on=fv(p.source_url, "company_website", 0.9,
+                                      source_url=p.source_url))
               for p in f.people]  # named on the company's own team page; providers fill the rest
+    if not providers:
+        mark(PROVIDERS, f"skipped: no licensed provider configured ({len(listed)} named on the "
+                        "company's site)")
+        mark(VERIFY, "skipped")
+        return listed, ["No licensed contact provider is configured, so emails and phone numbers "
+                        "are not available from licensed sources. Leaders the company names on "
+                        "its own site are saved with name and title only. Add a provider key in "
+                        ".env (see Settings)."]
+    known = [contact_to_raw(c, company.domain) for c in db.list_contacts(company.id)] + listed
     result = await run_waterfall(
         company.domain, company.employee_count, providers, pcfg, active_config(), known,
         exclude=lambda r: sup.reason(r.full_name, company.domain,
@@ -236,7 +241,7 @@ def contact_to_raw(c: Contact, domain: str) -> RawContact:
     return RawContact(full_name=c.full_name, title=c.title, domain=domain,
                       location_country=c.location_country, work_email=c.work_email,
                       business_phone=c.business_phone, linkedin_url=c.linkedin_url,
-                      field_history=c.field_history)
+                      listed_on=c.listed_on, field_history=c.field_history)
 
 
 def save_people(people: list[RawContact], company: Company, cfg: ScoringConfig) -> list[Contact]:
@@ -259,6 +264,7 @@ def save_people(people: list[RawContact], company: Company, cfg: ScoringConfig) 
                             location_country=country, region_rule=rule)
             existing.append(match)
         merge_fields(match, r)
+        match.listed_on = match.listed_on or r.listed_on
         match.lawful_basis = lawful_basis(match.region_rule, field_sources(match))
         match.contact_score = contact_score(match, cfg, company.employee_count)
         db.save_contact(match)

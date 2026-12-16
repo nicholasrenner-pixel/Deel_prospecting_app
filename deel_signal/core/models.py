@@ -118,6 +118,7 @@ class Contact(BaseModel):
     work_email: FieldValue | None = None
     business_phone: FieldValue | None = None
     linkedin_url: FieldValue | None = None
+    listed_on: FieldValue | None = None  # the company's own page that names them (team, about)
     location_country: str | None = None  # ISO-3166 alpha-2
     region_rule: RegionRule = "other"
     lawful_basis: str | None = None  # legitimate-interest note for GDPR / UK GDPR contacts

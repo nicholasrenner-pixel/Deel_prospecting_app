@@ -236,16 +236,25 @@ async def test_real_domain_contacts_through_hunter(site: respx.Router, http: Htt
     assert not any("hunter-secret" in a.detail for a in db.list_audit())
 
 
-async def test_real_domain_without_keys_leaves_contacts_empty(site: respx.Router, http: Http,
+async def test_real_domain_without_keys_saves_team_page_names_only(site: respx.Router, http: Http,
                                                               monkeypatch: pytest.MonkeyPatch,
                                                               ) -> None:
     monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "sdr@example.org")
     get_settings.cache_clear()
     with site:
         [r] = await discover(["acmewidgets.io"], http=http)
-    assert r.job.stages["providers"] == "skipped: no licensed provider configured"
+    assert r.job.stages["providers"] == (
+        "skipped: no licensed provider configured (2 named on the company's site)")
     assert any("not available from licensed sources" in n for n in r.notes)
-    assert r.company and db.list_contacts(r.company.id) == []
+    assert r.company
+    people = {c.full_name: c for c in db.list_contacts(r.company.id)}
+    assert set(people) == {"Jane Okafor", "Tom Brandt"}  # from /about, name and title only
+    tom = people["Tom Brandt"]
+    assert tom.title == "VP People" and tom.persona == "CHRO/VP People"
+    assert tom.work_email is None and tom.business_phone is None and tom.linkedin_url is None
+    assert tom.listed_on and tom.listed_on.source == "company_website"
+    assert str(tom.listed_on.source_url) == f"{SITE}/about"
+    assert tom.region_rule == "UK_GDPR" and "company website" in (tom.lawful_basis or "")
 
 
 async def test_demo_rerun_merges_contacts(seeded_db: Path) -> None:

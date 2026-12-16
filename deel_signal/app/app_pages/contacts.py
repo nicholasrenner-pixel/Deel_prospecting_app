@@ -127,8 +127,11 @@ if rows := event.selection.rows:
         if c.lawful_basis:
             st.caption(c.lawful_basis)
         rows_out = []
-        for label, name in (("Work email", "work_email"), ("Business phone", "business_phone"),
-                            ("LinkedIn", "linkedin_url")):
+        fields = [("Work email", "work_email"), ("Business phone", "business_phone"),
+                  ("LinkedIn", "linkedin_url")]
+        if c.listed_on:
+            fields.insert(0, ("Named on", "listed_on"))
+        for label, name in fields:
             for f, current in [(getattr(c, name), True),
                                *((h, False) for h in c.field_history.get(name, []))]:
                 rows_out.append({

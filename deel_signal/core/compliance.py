@@ -75,7 +75,7 @@ def source_label(source: str) -> str:
 
 def field_sources(c: Contact) -> list[str]:
     return sorted({source_label(f.source) for f in (c.work_email, c.business_phone,
-                                                    c.linkedin_url) if f})
+                                                    c.linkedin_url, c.listed_on) if f})
 
 
 def lawful_basis(rule: RegionRule, sources: list[str] | None = None) -> str | None:

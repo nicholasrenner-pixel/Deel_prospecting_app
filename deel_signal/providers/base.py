@@ -28,6 +28,7 @@ class RawContact(BaseModel):
     work_email: FieldValue | None = None
     business_phone: FieldValue | None = None
     linkedin_url: FieldValue | None = None
+    listed_on: FieldValue | None = None  # the company's own page that names them
     field_history: dict[str, list[FieldValue]] = {}
     refs: dict[str, str] = {}  # provider name -> that provider's id for this person
     seen_by: list[str] = []  # providers that already gave everything they have on this person
