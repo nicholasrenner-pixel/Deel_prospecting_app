@@ -11,6 +11,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
+CRAWLER_TOKEN = "DeelSignalBot"  # the User-agent name robots.txt rules are matched against
 
 
 class Settings(BaseSettings):
@@ -33,6 +34,11 @@ class Settings(BaseSettings):
     crawl_seconds_per_request: float = 2.0
     max_concurrent_domains: int = 5
     retention_days: int = 90
+    demo_stage_latency: float = 0.6  # seconds per stage when replaying a fictional .example domain
+
+    @property
+    def user_agent(self) -> str:
+        return f"{CRAWLER_TOKEN}/0.1 (+mailto:{self.crawler_contact_email})"
 
 
 @lru_cache

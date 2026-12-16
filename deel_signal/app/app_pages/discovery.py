@@ -1,0 +1,146 @@
+"""Account discovery: paste domains or upload a CSV, watch each enrichment job stage by stage."""
+
+import asyncio
+import csv
+import io
+
+import pandas as pd
+import streamlit as st
+
+from deel_signal.core import db
+from deel_signal.core.config import get_settings
+from deel_signal.core.dedupe import canonical_domain
+from deel_signal.core.scoring import why_now
+from deel_signal.enrichment.pipeline import (
+    check_crawler_contact,
+    default_collectors,
+    discover,
+    stage_names,
+)
+
+MAX_DOMAINS = 25
+settings = get_settings()
+STAGES = stage_names(default_collectors(settings))
+
+st.title("Account discovery")
+st.caption(
+    "Reads public, first-party sources only: the company's own website (robots.txt first, "
+    f"one request every {settings.crawl_seconds_per_request:g} s), its public Greenhouse, Lever "
+    "or Ashby job board, and its own press pages and feeds."
+)
+
+
+def parse_domains(text: str, upload: bytes | None) -> tuple[list[str], list[str]]:
+    raw = [line for line in text.splitlines() if line.strip()]
+    if upload:
+        rows = list(csv.reader(io.StringIO(upload.decode("utf-8-sig", errors="replace"))))
+        header = [h.strip().lower() for h in rows[0]] if rows else []
+        col = next((header.index(h) for h in ("domain", "website", "url") if h in header), None)
+        body = rows[1:] if col is not None else rows
+        raw += [r[col or 0] for r in body if len(r) > (col or 0)]
+    good: dict[str, None] = {}
+    bad = []
+    for item in raw:
+        try:
+            good[canonical_domain(item)] = None
+        except ValueError:
+            bad.append(item.strip())
+    return list(good), bad
+
+
+with st.form("discover"):
+    text = st.text_area(
+        "Company domains",
+        placeholder="lumorapay.example\nyourprospect.com",
+        help="One per line. Fictional .example domains replay the demo dataset offline.",
+    )
+    upload = st.file_uploader(
+        "Or upload a CSV",
+        type="csv",
+        help="Uses a column named domain, website or url; otherwise the first column.",
+    )
+    submitted = st.form_submit_button("Find signals", icon=":material/travel_explore:",
+                                      type="primary")
+
+if submitted:
+    domains, bad = parse_domains(text, upload.getvalue() if upload else None)
+    if bad:
+        st.warning(", ".join(bad[:10]), title="Skipped: not a domain", icon=":material/warning:")
+    if not domains:
+        st.info("Add at least one domain.", icon=":material/info:")
+        st.stop()
+    if len(domains) > MAX_DOMAINS:
+        st.warning(f"Running the first {MAX_DOMAINS} of {len(domains)} domains.",
+                   icon=":material/warning:")
+        domains = domains[:MAX_DOMAINS]
+    try:
+        check_crawler_contact(settings, domains)
+    except ValueError as e:
+        st.error(str(e), title="Crawler contact address missing", icon=":material/mail:")
+        st.stop()
+
+    status = {d: dict.fromkeys(STAGES, "pending") for d in domains}
+    progress = st.progress(0.0, text="Starting")
+    board = st.empty()
+
+    def render() -> None:
+        board.dataframe(pd.DataFrame(status).T.rename_axis("Domain").reset_index(),
+                        hide_index=True, alt="Enrichment progress by domain and stage")
+
+    def on_update(domain: str, stage: str, state: str) -> None:
+        status[domain][stage] = state
+        finished = sum(s not in ("pending", "running") for row in status.values()
+                       for s in row.values())
+        progress.progress(finished / (len(domains) * len(STAGES)),
+                          text=f"{domain}: {stage} {state}")
+        render()
+
+    render()
+    results = asyncio.run(discover(domains, on_update))
+    progress.progress(1.0, text="Done")
+
+    found = [r for r in results if r.company]
+    if found:
+        st.subheader("Results")
+        st.dataframe(
+            pd.DataFrame([{
+                "Account": r.company.name,
+                "Domain": r.domain,
+                "Score": r.company.total_score,
+                "Why now": why_now(r.company, 3),
+                "Status": r.job.status,
+            } for r in found if r.company]),
+            hide_index=True,
+            column_config={"Score": st.column_config.ProgressColumn(
+                min_value=0, max_value=100, format="%.0f")},
+            alt="Score and top reasons for each domain just enriched",
+        )
+    for r in results:
+        if r.job.errors or r.notes:
+            with st.expander(f"{r.domain}: {len(r.job.errors)} errors, {len(r.notes)} notes"):
+                for e in r.job.errors:
+                    st.error(e, icon=":material/error:")
+                for n in r.notes:
+                    st.caption(n)
+
+st.subheader("Recent enrichment jobs")
+jobs = sorted(db.list_jobs(), key=lambda j: j.started_at, reverse=True)[:15]
+if jobs:
+    st.dataframe(
+        pd.DataFrame([{
+            "Domain": j.domain,
+            "Status": j.status,
+            "Started": j.started_at,
+            "Stages": ", ".join(f"{k}: {v}" for k, v in j.stages.items()),
+            "Errors": "; ".join(j.errors),
+            "Cost": j.cost_usd,
+        } for j in jobs]),
+        hide_index=True,
+        column_config={
+            "Started": st.column_config.DatetimeColumn(format="MMM D, HH:mm"),
+            "Cost": st.column_config.NumberColumn(format="$%.2f"),
+        },
+        alt="The 15 most recent enrichment jobs with stage status and errors",
+    )
+else:
+    st.caption("No jobs yet.")

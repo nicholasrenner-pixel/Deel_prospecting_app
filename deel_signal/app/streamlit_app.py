@@ -15,6 +15,13 @@ page = st.navigation(
             default=True,
             help="KPIs, where your accounts are hiring, and the 10 accounts to call today.",
         ),
+        st.Page(
+            "app_pages/discovery.py",
+            title="Account discovery",
+            icon=":material/travel_explore:",
+            help="Enrich company domains from their website, job boards and press pages, "
+            "with live stage-by-stage progress.",
+        ),
     ]
 )
 

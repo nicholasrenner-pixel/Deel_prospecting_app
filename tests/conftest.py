@@ -1,10 +1,11 @@
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
 
 from deel_signal import seed
 from deel_signal.core.config import get_settings
+from deel_signal.core.http import Http
 
 
 @pytest.fixture
@@ -12,6 +13,8 @@ def tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Point the app at an empty throwaway SQLite file."""
     db_path = tmp_path / "test.db"
     monkeypatch.setenv("DB_PATH", str(db_path))
+    monkeypatch.setenv("DEMO_STAGE_LATENCY", "0")
+    monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "")  # tests opt in explicitly
     get_settings.cache_clear()
     yield db_path
     get_settings.cache_clear()
@@ -21,3 +24,11 @@ def tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 def seeded_db(tmp_db: Path) -> Path:
     seed.main()
     return tmp_db
+
+
+@pytest.fixture
+async def http(tmp_db: Path) -> AsyncIterator[Http]:
+    """No rate limit and no retry wait, so tests run instantly. respx intercepts every request."""
+    client = Http("DeelSignalBot/test", 0, retry_wait=0)
+    yield client
+    await client.aclose()

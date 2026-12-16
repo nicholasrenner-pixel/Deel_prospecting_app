@@ -172,6 +172,27 @@ class JobRow(SQLModel, table=True):
     data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
 
 
+class JobSnapshot(SQLModel, table=True):
+    """Open roles per country at one point in time, so posting velocity can be charted."""
+
+    id: int | None = SQLField(default=None, primary_key=True)
+    domain: str = SQLField(index=True)
+    taken_at: datetime = SQLField(default_factory=utcnow)
+    total_roles: int
+    by_country: dict[str, int] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class HttpCacheRow(SQLModel, table=True):
+    """Response cache so re-runs are fast and polite. fetched_ts is epoch seconds."""
+
+    url: str = SQLField(primary_key=True)
+    fetched_ts: float
+    status: int
+    content_type: str = ""
+    final_url: str = ""
+    body: str = ""
+
+
 class AuditLog(SQLModel, table=True):
     """Every fetch, enrichment, export and deletion. Flat, so it is its own model and row."""
 

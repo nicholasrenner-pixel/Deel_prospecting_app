@@ -20,6 +20,7 @@ from deel_signal.core.models import (
     ContactRow,
     EnrichmentJob,
     JobRow,
+    JobSnapshot,
 )
 
 
@@ -67,6 +68,24 @@ def get_company(company_id: UUID) -> Company | None:
     with session() as s:
         row = s.get(CompanyRow, str(company_id))
         return Company.model_validate(row.data) if row else None
+
+
+def get_company_by_domain(domain: str) -> Company | None:
+    with session() as s:
+        row = s.exec(select(CompanyRow).where(CompanyRow.domain == domain)).first()
+        return Company.model_validate(row.data) if row else None
+
+
+def save_snapshot(domain: str, by_country: dict[str, int]) -> None:
+    with session() as s:
+        s.add(JobSnapshot(domain=domain, total_roles=sum(by_country.values()),
+                          by_country=by_country))
+
+
+def list_snapshots(domain: str) -> list[JobSnapshot]:
+    with session() as s:
+        q = select(JobSnapshot).where(JobSnapshot.domain == domain).order_by(JobSnapshot.taken_at)  # type: ignore[arg-type]
+        return list(s.exec(q))
 
 
 def save_contact(c: Contact) -> None:
