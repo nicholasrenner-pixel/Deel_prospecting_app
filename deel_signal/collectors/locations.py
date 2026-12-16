@@ -1,7 +1,8 @@
 """Turn free-text job and office locations into ISO-3166 alpha-2 country codes.
 
-Order of evidence: US state / Canadian province names, then country names and aliases, then a
-table of tech-hub cities, and only if none of those match, 2-3 letter codes ("Boise, ID").
+Order of evidence: "<place>, <US state>" (so "Paris, Texas" is the US, not France), US state /
+Canadian province / Australian state names, then country names and aliases, then a table of
+tech-hub cities, and only if none of those match, 2-3 letter codes ("Boise, ID").
 shortcut: Georgia and Jersey always mean the US state / New Jersey; add context rules if a
 customer hires in Tbilisi or St Helier.
 """
@@ -49,6 +50,10 @@ CA_PROVINCES = {
     "MB": "manitoba", "SK": "saskatchewan", "NS": "nova scotia", "NB": "new brunswick",
 }
 
+# Victoria is left out: it is also a city in Canada and the capital of the Seychelles.
+AU_STATES = ("new south wales", "queensland", "western australia", "south australia", "tasmania",
+             "australian capital territory", "northern territory")
+
 CITIES = {
     "london": "GB", "manchester": "GB", "edinburgh": "GB", "berlin": "DE", "munich": "DE",
     "hamburg": "DE", "paris": "FR", "amsterdam": "NL", "dublin": "IE", "madrid": "ES",
@@ -92,6 +97,20 @@ def _words(words: Iterable[str]) -> re.Pattern[str]:
 
 _STATE_RE = _words(US_STATES.values())
 _PROVINCE_RE = _words(CA_PROVINCES.values())
+_AU_STATE_RE = _words(AU_STATES)
+
+
+def _after_place(states: Iterable[str]) -> re.Pattern[str]:
+    """'<place>, <state>': the place is in that state, whatever else its name matches."""
+    alternation = "|".join(re.escape(w) for w in sorted(states, key=len, reverse=True))
+    return re.compile(rf"[^,;/|()\n]+,\s*(?:{alternation})(?![\w-])", re.IGNORECASE)
+
+
+# State codes that are also country codes (CA, IN, DE, GA...) are left to the rules below.
+_US_PLACE_RE = _after_place([*US_STATES.values(),
+                             *(k for k in US_STATES if not pycountry.countries.get(alpha_2=k))])
+_CA_PLACE_RE = _after_place(CA_PROVINCES.values())
+_AU_PLACE_RE = _after_place(AU_STATES)
 _NAME_RE = _words(NAMES)
 _CITY_RE = _words(CITIES)
 _CODE_RE = re.compile(r"[A-Z]{2,3}")
@@ -102,12 +121,14 @@ def parse_location(text: str | None) -> set[str]:
     if not text or not text.strip():
         return set()
     found: set[str] = set()
-    rest, n = _STATE_RE.subn(" ", text)
-    if n:
-        found.add("US")
-    rest, n = _PROVINCE_RE.subn(" ", rest)
-    if n:
-        found.add("CA")
+    rest = text
+    for place_re, name_re, country in ((_US_PLACE_RE, _STATE_RE, "US"),
+                                       (_CA_PLACE_RE, _PROVINCE_RE, "CA"),
+                                       (_AU_PLACE_RE, _AU_STATE_RE, "AU")):
+        rest, n = place_re.subn(" ", rest)
+        rest, m = name_re.subn(" ", rest)
+        if n or m:
+            found.add(country)
     found |= {NAMES[m.group(0).lower()] for m in _NAME_RE.finditer(rest)}
     found |= {CITIES[m.group(0).lower()] for m in _CITY_RE.finditer(rest)}
     if found:

@@ -22,6 +22,14 @@ from deel_signal.collectors.locations import parse_location
     ("Warsaw, Poland; Kraków", {"PL"}),
     ("Berlin or Amsterdam", {"DE", "NL"}),
     ("Viet Nam", {"VN"}),
+    ("Paris, Texas", {"US"}),            # a US place named after a country's city
+    ("Paris, TX", {"US"}),
+    ("Lebanon, Pennsylvania", {"US"}),
+    ("London, Ontario", {"CA"}),
+    ("Sydney, New South Wales", {"AU"}),  # not Wales, UK
+    ("New South Wales", {"AU"}),
+    ("Toronto, CA", {"CA"}),             # CA is also Canada's code, so the city decides
+    ("Bengaluru, IN", {"IN"}),           # IN is also India's code
     ("Remote - European Union", set()),
     ("EMEA", set()),
     ("Remote", set()),
