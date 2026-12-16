@@ -1,0 +1,44 @@
+# Deel Signal scoring weights. Total = ICP fit (0-50) + intent (0-50).
+# The Settings page edits these live; this file holds the defaults.
+
+icp:
+  employee_min: 50
+  employee_max: 2000
+  employee_points: 15
+  min_hiring_countries: 3
+  hiring_countries_points: 15
+  remote_first_points: 10
+  industry_points: 10
+  target_industries: [SaaS, Fintech, E-commerce, Devtools, Healthtech, Gaming, Cybersecurity, AI]
+
+# Intent: each signal type scores points * exp(-days_since / decay_days), counted once per type
+# (the strongest signal of that type wins). Capped at 50.
+intent:
+  new_country:          {points: 15, decay_days: 60}   # hiring where they have no entity: EOR
+  funding:              {points: 12, decay_days: 120}
+  hr_leader_hired:      {points: 10, decay_days: 90}   # new buyer with budget
+  competitor_detected:  {points: 8,  decay_days: 365}  # displacement
+  contractor_heavy:     {points: 5,  decay_days: 90}
+  compliance_event:     {points: 6,  decay_days: 120}
+  headcount_growth:     {points: 4,  decay_days: 90}
+  intl_hiring:          {points: 0,  decay_days: 60}   # already counted in ICP
+  remote_policy:        {points: 0,  decay_days: 365}  # already counted in ICP
+
+high_intent_threshold: 25
+
+contact:
+  persona_priority:
+    CHRO/VP People: 1.0
+    People Ops: 0.9
+    CFO/Finance: 0.8
+    Talent/Recruiting: 0.7
+    Founder/CEO: 0.95   # only at companies under small_company_max employees
+    IT: 0.4
+  founder_large_company_priority: 0.5
+  small_company_max: 50
+  seniority:
+    C-level: 1.0
+    VP: 0.95
+    Director: 0.85
+    Manager: 0.7
+    IC: 0.5

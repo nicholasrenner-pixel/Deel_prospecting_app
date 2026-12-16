@@ -1,0 +1,22 @@
+# Each recipe is one `uv run` line so it works from cmd.exe (Windows make) and sh alike.
+APP := deel_signal/app/streamlit_app.py
+
+.PHONY: setup demo run test lint seed-json
+
+setup:  ## install Python 3.13 + all dependencies into .venv
+	uv sync
+
+demo:  ## reset the DB and load the fictional demo dataset
+	uv run python -m deel_signal.seed
+
+run:  ## start the app at http://localhost:8501
+	uv run streamlit run $(APP)
+
+test:
+	uv run pytest -q
+
+lint:  ## ruff everywhere, mypy --strict on core/
+	uv run ruff check . && uv run mypy deel_signal/core
+
+seed-json:  ## regenerate deel_signal/data/demo_seed.json from scripts/build_demo_seed.py
+	uv run python scripts/build_demo_seed.py

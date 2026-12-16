@@ -1,0 +1,33 @@
+"""Entrypoint (`make run`): routes the pages and shows the demo banner on every page."""
+
+import streamlit as st
+
+from deel_signal.core.config import get_settings
+
+st.set_page_config(page_title="Deel Signal", page_icon=":material/insights:", layout="wide")
+
+page = st.navigation(
+    [
+        st.Page(
+            "app_pages/home.py",
+            title="Pipeline",
+            icon=":material/dashboard:",
+            default=True,
+            help="KPIs, where your accounts are hiring, and the 10 accounts to call today.",
+        ),
+    ]
+)
+
+with st.sidebar:
+    st.markdown("**Deel Signal**")
+    st.caption("Account and contact intelligence for global-hiring prospects.")
+
+if get_settings().demo_mode:
+    st.warning(
+        "Every company, person, email and phone number shown is invented. Domains use the "
+        "reserved `.example` TLD and phones use ranges set aside for fiction.",
+        title="Demo mode: fictional data",
+        icon=":material/science:",
+    )
+
+page.run()

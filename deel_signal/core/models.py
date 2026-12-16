@@ -1,0 +1,193 @@
+"""Domain models (Pydantic v2) and their SQLite rows.
+
+Pydantic models are the source of truth. Company/Contact/Job rows store the full model as a JSON
+document next to a few indexed columns, so adding a field never needs a schema migration.
+shortcut: no SQL filtering on nested fields; normalize the tables when moving to Postgres.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import Any, Literal
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, Field, HttpUrl, computed_field
+from sqlalchemy import JSON, Column
+from sqlmodel import Field as SQLField
+from sqlmodel import SQLModel
+
+Persona = Literal[
+    "CHRO/VP People", "People Ops", "Talent/Recruiting", "CFO/Finance", "Founder/CEO", "IT"
+]
+Seniority = Literal["C-level", "VP", "Director", "Manager", "IC"]
+RegionRule = Literal["GDPR", "UK_GDPR", "CCPA", "CASL", "LGPD", "other"]
+SignalType = Literal[
+    "intl_hiring",
+    "funding",
+    "new_country",
+    "remote_policy",
+    "hr_leader_hired",
+    "headcount_growth",
+    "competitor_detected",
+    "contractor_heavy",
+    "compliance_event",
+]
+JobStatus = Literal["queued", "running", "done", "partial", "failed"]
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class FieldValue(BaseModel):
+    """One data point plus where it came from, when, and how sure we are."""
+
+    value: str
+    source: str  # "apollo", "hunter", "company_website", "greenhouse_api", "mock_apollo", ...
+    source_url: HttpUrl | None = None
+    retrieved_at: datetime
+    confidence: float = Field(ge=0.0, le=1.0)
+    verified: bool = False
+    verification_method: str | None = None  # "mx_check", "provider_verified", "manual"
+    label: str | None = None  # phone line type as the provider labels it: direct_dial/office/mobile
+
+
+class Signal(BaseModel):
+    """A dated, evidenced buying signal.
+
+    Points and decay live in config/scoring.yaml (keyed by type), not on the signal, so the
+    Settings sliders retune every signal live instead of leaving stale per-signal copies.
+    """
+
+    id: UUID = Field(default_factory=uuid4)  # cited by AI briefs as signal_id
+    type: SignalType
+    description: str
+    evidence_url: HttpUrl
+    detected_at: datetime
+    countries: list[str] = []  # ISO-3166 alpha-2, for country-specific signals
+
+
+class Company(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    name: str
+    domain: str  # canonical registrable domain, see core.dedupe.canonical_domain
+    website: HttpUrl
+    linkedin_company_url: FieldValue | None = None
+    hq_country: str | None = None  # ISO-3166 alpha-2
+    office_countries: list[str] = []  # countries with a known office/entity (incl. HQ)
+    employee_count: int | None = None
+    industry: str | None = None
+    funding_stage: str | None = None
+    last_funding_date: date | None = None
+    open_roles_by_country: dict[str, int] = {}
+    detected_hr_stack: list[str] = []  # e.g. ["Rippling", "Greenhouse", "BambooHR"]
+    competitor_in_use: str | None = None  # Remote, Rippling, Oyster, Papaya Global, ...
+    icp_score: float = 0.0
+    intent_score: float = 0.0
+    total_score: float = 0.0
+    score_explanation: list[str] = []
+    signals: list[Signal] = []
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def countries_with_open_roles(self) -> list[str]:
+        return sorted(self.open_roles_by_country)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def employee_count_band(self) -> str | None:
+        if self.employee_count is None:
+            return None
+        for upper, band in ((10, "1-10"), (50, "11-50"), (200, "51-200"), (500, "201-500"),
+                            (1000, "501-1,000"), (5000, "1,001-5,000")):
+            if self.employee_count <= upper:
+                return band
+        return "5,000+"
+
+
+class Contact(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    company_id: UUID
+    full_name: str
+    title: str
+    persona: Persona
+    seniority: Seniority
+    work_email: FieldValue | None = None
+    business_phone: FieldValue | None = None
+    linkedin_url: FieldValue | None = None
+    location_country: str | None = None  # ISO-3166 alpha-2
+    region_rule: RegionRule = "other"
+    lawful_basis: str | None = None  # legitimate-interest note for GDPR / UK GDPR contacts
+    contact_score: float = 0.0
+    do_not_contact: bool = False
+
+
+class EnrichmentJob(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    company_id: UUID | None = None
+    domain: str
+    status: JobStatus = "queued"
+    stages: dict[str, str] = {}  # stage name -> "pending" | "running" | "done" | "skipped" | error
+    started_at: datetime = Field(default_factory=utcnow)
+    finished_at: datetime | None = None
+    errors: list[str] = []
+    cost_usd: float = 0.0
+
+
+class Sequence(BaseModel):
+    """3-touch outreach for one contact. Drafted by the AI layer, never sent by the app."""
+
+    id: UUID = Field(default_factory=uuid4)
+    contact_id: UUID
+    email_subject: str
+    email_body: str
+    call_opener: str
+    voicemail: str
+    linkedin_note: str = Field(max_length=300)
+    signal_ids: list[UUID] = []
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+# --- SQLite rows -------------------------------------------------------------------------------
+
+
+class CompanyRow(SQLModel, table=True):
+    id: str = SQLField(primary_key=True)
+    domain: str = SQLField(index=True, unique=True)
+    total_score: float = SQLField(index=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class ContactRow(SQLModel, table=True):
+    id: str = SQLField(primary_key=True)
+    company_id: str = SQLField(index=True)
+    email: str | None = SQLField(default=None, index=True)  # for DSR + suppression lookups
+    country: str | None = SQLField(default=None, index=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class JobRow(SQLModel, table=True):
+    id: str = SQLField(primary_key=True)
+    company_id: str | None = SQLField(default=None, index=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class AuditLog(SQLModel, table=True):
+    """Every fetch, enrichment, export and deletion. Flat, so it is its own model and row."""
+
+    id: int | None = SQLField(default=None, primary_key=True)
+    at: datetime = SQLField(default_factory=utcnow, index=True)
+    action: str = SQLField(index=True)  # fetch | enrich | export | delete | seed | ...
+    source: str
+    detail: str = ""
+    request_id: str | None = None
+
+
+class SuppressionEntry(SQLModel, table=True):
+    """Global do-not-contact entry, checked before every export."""
+
+    id: int | None = SQLField(default=None, primary_key=True)
+    kind: str = SQLField(index=True)  # email | domain | person
+    value: str = SQLField(index=True)
+    reason: str = ""
+    created_at: datetime = SQLField(default_factory=utcnow)
