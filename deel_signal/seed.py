@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from deel_signal.core import db
 from deel_signal.core.config import configure_logging, get_settings
 from deel_signal.core.models import Company, Contact, EnrichmentJob, FieldValue, utcnow
-from deel_signal.core.scoring import apply_score, contact_score, load_config
+from deel_signal.core.scoring import active_config, rescore_all
 
 
 class SeedFile(BaseModel):
@@ -56,18 +56,15 @@ def main() -> None:
     settings = get_settings()
     now = utcnow()
     seed = load_seed(settings.seed_path, now)
-    cfg = load_config(settings.scoring_config)
 
     db.reset_db()
-    employees = {}
     for c in seed.companies:
-        db.save_company(apply_score(c, cfg, now))
-        employees[c.id] = c.employee_count
+        db.save_company(c)
     for p in seed.contacts:
-        p.contact_score = contact_score(p, cfg, employees.get(p.company_id))
         db.save_contact(p)
     for j in seed.jobs:
         db.save_job(j)
+    rescore_all(active_config(), now)
     detail = (f"Loaded {len(seed.companies)} fictional companies, {len(seed.contacts)} contacts, "
               f"{len(seed.jobs)} jobs")
     db.audit("seed", "demo_seed", detail)

@@ -24,7 +24,7 @@ from deel_signal.core import db
 from deel_signal.core.config import Settings, get_settings
 from deel_signal.core.http import Http
 from deel_signal.core.models import Company, EnrichmentJob, Signal, utcnow
-from deel_signal.core.scoring import apply_score, load_config
+from deel_signal.core.scoring import active_config, apply_score
 from deel_signal.seed import load_seed
 
 log = structlog.get_logger()
@@ -132,7 +132,7 @@ async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
 
 
 def _score(c: Company) -> Company:
-    return apply_score(c, load_config(get_settings().scoring_config), utcnow())
+    return apply_score(c, active_config(), utcnow())
 
 
 async def _replay(domain: str, job: EnrichmentJob, stages: list[str],
@@ -187,7 +187,7 @@ def to_company(f: Findings, existing: Company | None, clean: bool) -> Company:
     old: dict[str, Any] = existing.model_dump() if existing else {}
     offices = set(f.office_countries) | ({f.hq_country} if f.hq_country else set())
     found: dict[str, Any] = {
-        "name": f.name, "linkedin_company_url": f.linkedin_company_url,
+        "name": f.name, "logo_url": f.logo_url, "linkedin_company_url": f.linkedin_company_url,
         "hq_country": f.hq_country, "office_countries": sorted(offices),
         "employee_count": f.employee_count, "funding_stage": f.funding_stage,
         "last_funding_date": f.last_funding_date,

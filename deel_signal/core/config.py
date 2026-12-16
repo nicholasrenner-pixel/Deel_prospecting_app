@@ -19,7 +19,8 @@ class Settings(BaseSettings):
 
     demo_mode: bool = True
     db_path: Path = ROOT / "var" / "deel_signal.db"
-    scoring_config: Path = ROOT / "config" / "scoring.yaml"
+    scoring_config: Path = ROOT / "config" / "scoring.yaml"  # defaults, committed
+    scoring_override: Path = ROOT / "var" / "scoring.yaml"  # weights saved from Settings
     seed_path: Path = ROOT / "deel_signal" / "data" / "demo_seed.json"
 
     anthropic_api_key: SecretStr | None = None

@@ -243,6 +243,10 @@ class WebsiteCollector:
             for c in countries:
                 f.add_office(c)
             f.employee_count = f.employee_count or _employee_count(org)
+            logo = org.get("logo")
+            logo = logo.get("url") if isinstance(logo, dict) else logo
+            if isinstance(logo, str) and not f.logo_url:
+                f.logo_url = urljoin(url, logo)
         if homepage:
             jsonld_name = next((o["name"] for o in orgs if isinstance(o.get("name"), str)), None)
             f.name = jsonld_name or _site_name(tree)

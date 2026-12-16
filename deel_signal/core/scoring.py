@@ -3,15 +3,39 @@
 from __future__ import annotations
 
 import math
+import re
 from datetime import datetime
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import pycountry
+import structlog
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from deel_signal.core.models import Company, Contact, Persona, Seniority, SignalType
+from deel_signal.core import db
+from deel_signal.core.config import get_settings
+from deel_signal.core.models import (
+    Company,
+    Contact,
+    Persona,
+    Seniority,
+    Signal,
+    SignalType,
+    utcnow,
+)
+
+SIGNAL_LABELS: dict[SignalType, str] = {
+    "new_country": "Hiring with no local entity",
+    "funding": "Funding round",
+    "hr_leader_hired": "New HR/People leader",
+    "competitor_detected": "Competitor in use",
+    "contractor_heavy": "Contractor-heavy hiring",
+    "compliance_event": "Compliance event",
+    "headcount_growth": "Headcount growth",
+    "intl_hiring": "International hiring",
+    "remote_policy": "Remote-first policy",
+}
 
 
 class IcpConfig(BaseModel):
@@ -55,7 +79,59 @@ ICP_MAX = INTENT_MAX = 50.0
 
 
 def load_config(path: Path) -> ScoringConfig:
-    return ScoringConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    return ScoringConfig.model_validate(_read_yaml(path))
+
+
+def _read_yaml(path: Path) -> dict[str, Any]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = _merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
+
+
+def active_config() -> ScoringConfig:
+    """Defaults from config/scoring.yaml, with weights saved from the Settings page on top."""
+    s = get_settings()
+    defaults = _read_yaml(s.scoring_config)
+    if s.scoring_override.exists():
+        try:
+            return ScoringConfig.model_validate(_merge(defaults, _read_yaml(s.scoring_override)))
+        except (ValidationError, yaml.YAMLError):
+            structlog.get_logger().warning("scoring_override_invalid",
+                                           path=str(s.scoring_override))
+    return ScoringConfig.model_validate(defaults)
+
+
+def save_override(cfg: ScoringConfig) -> None:
+    path = get_settings().scoring_override
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# Saved from the Settings page. Delete this file to go back to the "
+                    "defaults in config/scoring.yaml.\n"
+                    + yaml.safe_dump(cfg.model_dump(mode="json"), sort_keys=False),
+                    encoding="utf-8")
+
+
+def clear_override() -> None:
+    get_settings().scoring_override.unlink(missing_ok=True)
+
+
+def signal_points(s: Signal, cfg: ScoringConfig, now: datetime) -> float:
+    """What a signal is worth today: points * exp(-days_since / decay_days)."""
+    rule = cfg.intent.get(s.type)
+    if rule is None or rule.points <= 0:
+        return 0.0
+    return rule.points * math.exp(-max(0, (now - s.detected_at).days) / rule.decay_days)
+
+
+def split_reason(reason: str) -> tuple[str, float | None]:
+    """'Raised a $48M Series B, 47 days ago (+8)' -> ('Raised a $48M Series B, 47 days ago', 8)."""
+    m = re.fullmatch(r"(.*) \(\+(\d+(?:\.\d+)?)\)", reason)
+    return (m.group(1), float(m.group(2))) if m else (reason, None)
 
 
 def country_name(code: str) -> str:
@@ -95,11 +171,8 @@ def score_company(c: Company, cfg: ScoringConfig, now: datetime) -> Score:
     # Intent: strongest decayed signal per type, so ten job posts don't count ten times.
     best: dict[str, tuple[float, str]] = {}
     for s in c.signals:
-        rule = cfg.intent.get(s.type)
-        if rule is None or rule.points <= 0:
-            continue
+        pts = signal_points(s, cfg, now)
         days = max(0, (now - s.detected_at).days)
-        pts = rule.points * math.exp(-days / rule.decay_days)
         if pts > best.get(s.type, (0.0, ""))[0]:
             best[s.type] = (pts, f"{s.description}, {days} days ago (+{pts:.0f})")
     intent_reasons = [r for _, r in sorted(best.values(), reverse=True)]
@@ -118,7 +191,7 @@ def apply_score(c: Company, cfg: ScoringConfig, now: datetime) -> Company:
 
 def why_now(c: Company, n: int = 3) -> str:
     """The top n reasons as one sentence chain, without the point suffixes."""
-    why = ". ".join(r.rsplit(" (+", 1)[0] for r in c.score_explanation[:n])
+    why = ". ".join(split_reason(r)[0] for r in c.score_explanation[:n])
     return why or "No ICP fit or buying signals found yet"
 
 
@@ -139,3 +212,18 @@ def contact_score(p: Contact, cfg: ScoringConfig, employee_count: int | None) ->
         0.8 if p.work_email else 0.6)
     return round(100 * persona * k.seniority.get(p.seniority, 0.5) * completeness
                  * verification, 1)
+
+
+def rescore_all(cfg: ScoringConfig | None = None, now: datetime | None = None) -> int:
+    """Re-score every stored account and contact with the given (default: active) weights."""
+    cfg = cfg or active_config()
+    now = now or utcnow()
+    employees = {}
+    companies = db.list_companies()
+    for c in companies:
+        db.save_company(apply_score(c, cfg, now))
+        employees[c.id] = c.employee_count
+    for p in db.list_contacts():
+        p.contact_score = contact_score(p, cfg, employees.get(p.company_id))
+        db.save_contact(p)
+    return len(companies)

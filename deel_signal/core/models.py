@@ -72,6 +72,7 @@ class Company(BaseModel):
     name: str
     domain: str  # canonical registrable domain, see core.dedupe.canonical_domain
     website: HttpUrl
+    logo_url: str | None = None  # from the company's own schema.org data; loaded from their site
     linkedin_company_url: FieldValue | None = None
     hq_country: str | None = None  # ISO-3166 alpha-2
     office_countries: list[str] = []  # countries with a known office/entity (incl. HQ)

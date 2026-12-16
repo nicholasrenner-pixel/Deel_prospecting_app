@@ -1,0 +1,156 @@
+"""Account detail: the score and why, every signal with its evidence, and where they hire."""
+
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+from deel_signal.core import db
+from deel_signal.core.models import Company, utcnow
+from deel_signal.core.scoring import (
+    ICP_MAX,
+    INTENT_MAX,
+    SIGNAL_LABELS,
+    active_config,
+    country_list,
+    country_name,
+    signal_points,
+    split_reason,
+)
+
+NOT_LICENSED = "Not available from licensed sources"
+
+
+def md(text: str) -> str:
+    return text.replace("$", r"\$")  # a bare $ starts LaTeX in Streamlit markdown
+
+
+companies = db.list_companies()
+if not companies:
+    st.title("Account detail")
+    st.info("Run `make demo` or discover a domain first.", title="No accounts yet",
+            icon=":material/inbox:")
+    st.stop()
+
+by_domain: dict[str, Company] = {c.domain: c for c in companies}
+# Options stay plain domains: a bound widget writes its displayed label to the URL.
+domain = st.selectbox("Account (domain)", list(by_domain), key="account", bind="query-params",
+                      width=420, help="Ranked by score. Type to search.")
+c = by_domain[domain]
+cfg = active_config()
+now = utcnow()
+
+with st.container(horizontal=True, vertical_alignment="center"):
+    if c.logo_url:
+        st.image(c.logo_url, width=48)
+    st.title(c.name)
+links = [f"[{c.domain}]({c.website})"]
+if c.linkedin_company_url:
+    links.append(f"[LinkedIn company page]({c.linkedin_company_url.value}) "
+                 f"(link from {c.linkedin_company_url.source.replace('_', ' ')})")
+st.caption(" · ".join(links))
+
+# --- Score -----------------------------------------------------------------------------------
+score_col, why_col, facts_col = st.columns([1, 2, 1.3])
+with score_col, st.container(border=True, height="stretch"):
+    gauge = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=c.total_score,
+        number={"suffix": "/100", "valueformat": ".0f"},
+        gauge={"axis": {"range": [0, 100]}},
+    ))
+    gauge.update_layout(margin={"l": 20, "r": 20, "t": 10, "b": 0}, height=180)
+    st.plotly_chart(gauge, alt=f"Gauge showing a score of {c.total_score:.0f} out of 100.")
+    with st.container(horizontal=True):
+        st.metric("ICP fit", f"{c.icp_score:.0f} / {ICP_MAX:.0f}")
+        st.metric("Intent", f"{c.intent_score:.0f} / {INTENT_MAX:.0f}",
+                  help="Time-decayed buying signals. High intent at "
+                  f"{cfg.high_intent_threshold:g} or more.")
+
+with why_col, st.container(border=True, height="stretch"):
+    st.subheader("Why this score")
+    if not c.score_explanation:
+        st.caption("No ICP fit or buying signals found yet.")
+    for reason in c.score_explanation:
+        text, pts = split_reason(reason)
+        st.markdown((f":green-badge[+{pts:g}] " if pts else "") + md(text))
+
+with facts_col, st.container(border=True, height="stretch"):
+    st.subheader("Company")
+    st.table({
+        "HQ": country_name(c.hq_country) if c.hq_country else "Unknown",
+        "Offices": country_list(c.office_countries, 4) or "None found",
+        "Employees": f"{c.employee_count:,}" if c.employee_count else NOT_LICENSED,
+        "Industry": c.industry or NOT_LICENSED,
+        "Funding": " · ".join(filter(None, [c.funding_stage, str(c.last_funding_date or "")]))
+        or "None found",
+        "HR stack": ", ".join(c.detected_hr_stack) or "None detected",
+    })
+    if c.competitor_in_use:
+        st.markdown(f":orange-badge[:material/swap_horiz: Uses {c.competitor_in_use}] "
+                    "displacement opportunity")
+
+# --- Signals -------------------------------------------------------------------------------
+signals = sorted(c.signals, key=lambda s: s.detected_at, reverse=True)
+with st.container(border=True):
+    st.subheader("Buying signals")
+    if not signals:
+        st.caption("No signals detected yet.")
+    else:
+        st.caption("Each signal is worth its points today, fading with age. The strongest "
+                   "signal of each type counts toward intent. Every row links to its source.")
+        sig = pd.DataFrame([{
+            "Detected": s.detected_at,
+            "Signal": SIGNAL_LABELS[s.type],
+            "What we saw": s.description,
+            "Worth today": round(signal_points(s, cfg, now), 1),
+            "Countries": country_list(s.countries, 5),
+            "Evidence": str(s.evidence_url),
+        } for s in signals])
+        timeline = px.scatter(
+            sig, x="Detected", y="Signal", size=sig["Worth today"] + 2, size_max=20,
+            hover_name="What we saw", hover_data={"Worth today": True, "Signal": False},
+        )
+        timeline.update_layout(margin={"l": 0, "r": 0, "t": 10, "b": 0},
+                               height=80 + 36 * sig["Signal"].nunique(), yaxis_title=None)
+        st.plotly_chart(timeline, alt=f"Timeline of {len(sig)} buying signals by type.")
+        st.dataframe(
+            sig, hide_index=True,
+            column_config={
+                "Detected": st.column_config.DateColumn(format="MMM D, YYYY"),
+                "What we saw": st.column_config.TextColumn(width="large"),
+                "Worth today": st.column_config.NumberColumn(format="+%.1f"),
+                "Evidence": st.column_config.LinkColumn(
+                    display_text=r"https?://(?:www\.)?([^/]+)"),
+            },
+            alt="Buying signals with the date detected, points today and a source link.",
+        )
+
+# --- Hiring footprint ----------------------------------------------------------------------
+with st.container(border=True):
+    st.subheader("Where they're hiring")
+    if not c.open_roles_by_country:
+        st.caption("No open roles found on their job boards.")
+    else:
+        entity = set(c.office_countries) | ({c.hq_country} if c.hq_country else set())
+        gap = [k for k in c.open_roles_by_country if k not in entity]
+        roles = pd.DataFrame([
+            {"Country": country_name(k), "Open roles": n,
+             "Entity": "Office or HQ" if k in entity else "No local entity"}
+            for k, n in sorted(c.open_roles_by_country.items(), key=lambda kv: kv[1])
+        ])
+        st.caption(f"{sum(c.open_roles_by_country.values())} open roles in "
+                   f"{len(roles)} countries. {len(gap)} with no local entity, where an "
+                   "employer of record fits: " + (country_list(gap, 5) or "none") + ".")
+        bars = px.bar(roles, x="Open roles", y="Country", color="Entity", orientation="h",
+                      category_orders={"Entity": ["No local entity", "Office or HQ"]})
+        bars.update_layout(margin={"l": 0, "r": 0, "t": 10, "b": 0},
+                           height=80 + 28 * len(roles), yaxis_title=None, legend_title=None)
+        st.plotly_chart(bars, alt="Open roles per country, split by whether they have an "
+                        "office there.")
+        snaps = db.list_snapshots(c.domain)
+        if len(snaps) >= 2:
+            st.caption("Open roles over time, one point per enrichment run.")
+            st.line_chart(pd.DataFrame({"Taken": [s.taken_at for s in snaps],
+                                        "Open roles": [s.total_roles for s in snaps]}),
+                          x="Taken", y="Open roles", height=200)

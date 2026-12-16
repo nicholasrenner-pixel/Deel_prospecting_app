@@ -22,6 +22,18 @@ page = st.navigation(
             help="Enrich company domains from their website, job boards and press pages, "
             "with live stage-by-stage progress.",
         ),
+        st.Page(
+            "app_pages/account.py",
+            title="Account detail",
+            icon=":material/domain:",
+            help="One account's score and why, every signal with its source, and where they hire.",
+        ),
+        st.Page(
+            "app_pages/settings.py",
+            title="Scoring settings",
+            icon=":material/tune:",
+            help="Tune the scoring weights and watch the ranking move before you save.",
+        ),
     ]
 )
 

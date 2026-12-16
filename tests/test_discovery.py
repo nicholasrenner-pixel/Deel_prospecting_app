@@ -31,7 +31,8 @@ def html(body: str, head: str = "") -> httpx.Response:
 HOME_HEAD = """<title>Acme Widgets | Payroll widgets</title>
 <link rel="alternate" type="application/rss+xml" href="/feed.xml">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization",
- "name": "Acme Widgets", "numberOfEmployees": {"@type": "QuantitativeValue", "value": 320},
+ "name": "Acme Widgets", "logo": {"@type": "ImageObject", "url": "/img/logo.png"},
+ "numberOfEmployees": {"@type": "QuantitativeValue", "value": 320},
  "address": {"@type": "PostalAddress", "addressCountry": "GB", "addressLocality": "London"},
  "sameAs": ["https://www.linkedin.com/company/acme-widgets"]}</script>"""
 HOME = """<nav><a href="/about">About</a><a href="/careers">Careers</a><a href="/team">Team</a>
@@ -99,6 +100,7 @@ async def test_website_collector(site: respx.Router, http: Http) -> None:
     assert f"{SITE}/blog/2026/some-post" not in fetched
     assert not any("linkedin.com" in u for u in fetched)  # recorded, never fetched
     assert f.name == "Acme Widgets" and f.employee_count == 320 and f.hq_country == "GB"
+    assert f.logo_url == f"{SITE}/img/logo.png"
     assert sorted(f.office_countries) == ["DE", "GB", "PT"]
     assert f.linkedin_company_url
     assert "linkedin.com/company/acme-widgets" in f.linkedin_company_url.value

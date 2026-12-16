@@ -57,6 +57,7 @@ class Findings(BaseModel):
     domain: str
     website: str
     name: str | None = None
+    logo_url: str | None = None
     hq_country: str | None = None
     office_countries: list[str] = []
     employee_count: int | None = None

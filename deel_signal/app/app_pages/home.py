@@ -8,8 +8,7 @@ import pycountry
 import streamlit as st
 
 from deel_signal.core import db
-from deel_signal.core.config import get_settings
-from deel_signal.core.scoring import country_name, load_config, why_now
+from deel_signal.core.scoring import active_config, country_name, why_now
 
 st.title("Pipeline overview")
 
@@ -24,7 +23,7 @@ if not companies:
 
 contacts = db.list_contacts()
 jobs = db.list_jobs()
-cfg = load_config(get_settings().scoring_config)
+cfg = active_config()
 
 high_intent = sum(c.intent_score >= cfg.high_intent_threshold for c in companies)
 verified = sum(1 for p in contacts if p.work_email and p.work_email.verified)
@@ -100,6 +99,7 @@ with st.container(border=True):
 top = pd.DataFrame(
     [
         {
+            "Open": ":material/open_in_new: Open",
             "Account": c.name,
             "Score": c.total_score,
             "ICP fit": c.icp_score,
@@ -126,6 +126,10 @@ with st.container(border=True):
             "Why now": st.column_config.TextColumn(width="large"),
             "Employees": st.column_config.NumberColumn(format="%d"),
             "Website": st.column_config.LinkColumn(display_text=r"https://(.*)"),
+            "Open": st.column_config.ButtonColumn("", type="tertiary", key="open_account",
+                                                  help="Open the account detail page"),
         },
         alt="Top 10 accounts ranked by score, with the reasons to call each one now.",
     )
+if click := st.session_state.get("open_account"):
+    st.switch_page("app_pages/account.py", query_params={"account": companies[click.row].domain})

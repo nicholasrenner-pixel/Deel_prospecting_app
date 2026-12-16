@@ -14,6 +14,7 @@ def tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     db_path = tmp_path / "test.db"
     monkeypatch.setenv("DB_PATH", str(db_path))
     monkeypatch.setenv("DEMO_STAGE_LATENCY", "0")
+    monkeypatch.setenv("SCORING_OVERRIDE", str(tmp_path / "scoring.yaml"))
     monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "")  # tests opt in explicitly
     get_settings.cache_clear()
     yield db_path
