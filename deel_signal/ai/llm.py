@@ -16,9 +16,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
-import anthropic
 import jinja2
 import structlog
 from pydantic import BaseModel, Field, ValidationError
@@ -27,6 +26,9 @@ from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.models import Company, utcnow
 from deel_signal.core.scoring import SIGNAL_LABELS, country_name
+
+if TYPE_CHECKING:  # the SDK takes ~10 s to import cold, so pages load it only to call Claude
+    import anthropic
 
 log = structlog.get_logger()
 T = TypeVar("T", bound=BaseModel)
@@ -108,7 +110,7 @@ class Task(Generic[T]):
     def key(self) -> str:
         s = get_settings()
         raw = json.dumps([s.anthropic_model, s.anthropic_effort, self.template, *self.prompts(),
-                          anthropic.transform_schema(self.schema)], sort_keys=True)
+                          self.schema.model_json_schema()], sort_keys=True)
         return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -199,6 +201,8 @@ def has_key() -> bool:
 
 
 def make_client() -> anthropic.Anthropic:
+    import anthropic
+
     key = get_settings().anthropic_api_key
     return anthropic.Anthropic(api_key=key.get_secret_value().strip() if key else None,
                                timeout=120.0)
@@ -239,6 +243,8 @@ def template(task: Task[T], note: str | None = None) -> Draft[T]:
 
 
 def _api_error(e: anthropic.APIError, model: str) -> str:
+    import anthropic
+
     if isinstance(e, anthropic.AuthenticationError):
         return "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env."
     if isinstance(e, anthropic.PermissionDeniedError):
@@ -255,6 +261,8 @@ def _api_error(e: anthropic.APIError, model: str) -> str:
 
 
 def _write(task: Task[T], key: str, client: anthropic.Anthropic) -> Draft[T]:
+    import anthropic
+
     s = get_settings()
     system, user = task.prompts()
     schema = anthropic.transform_schema(task.schema)

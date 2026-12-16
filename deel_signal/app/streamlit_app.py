@@ -1,5 +1,7 @@
 """Entrypoint (`make run`): routes the pages and shows the demo banner on every page."""
 
+import importlib
+import threading
 from datetime import timedelta
 
 import streamlit as st
@@ -19,7 +21,16 @@ def daily_maintenance(db_path: str) -> str:
     return maintenance.run()
 
 
+@st.cache_resource(show_spinner=False)
+def preload_claude_sdk() -> None:
+    """With a key set, import the Anthropic SDK (slow cold) in the background, once per server,
+    so the first "Write with Claude" or web search doesn't wait for it."""
+    threading.Thread(target=importlib.import_module, args=("anthropic",), daemon=True).start()
+
+
 daily_maintenance(str(get_settings().db_path))
+if get_settings().anthropic_api_key:
+    preload_claude_sdk()
 
 page = st.navigation({
     "Prospecting": [
