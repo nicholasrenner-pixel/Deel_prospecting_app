@@ -10,6 +10,7 @@ from deel_signal.core import compliance as cp
 from deel_signal.core import db
 from deel_signal.core.config import get_settings, save_demo_mode
 from deel_signal.core.http import Http
+from deel_signal.core.models import Company
 from deel_signal.exports import csv_export
 from deel_signal.exports.crm_schema import HUBSPOT, SALESFORCE
 from deel_signal.providers.registry import providers_for
@@ -85,3 +86,13 @@ def test_fonts_are_self_hosted() -> None:
     fonts = ROOT / "deel_signal" / "app" / "static" / "fonts"
     assert (fonts / "Geist-Variable.woff2").stat().st_size > 10_000
     assert (fonts / "OFL-Geist.txt").exists()
+
+
+def test_banner_says_which_companies_are_invented(seeded_db: Path) -> None:
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert "Every company" in at.warning[0].proto.body
+    db.save_company(Company(name="Acme Widgets", domain="acmewidgets.io",
+                            website="https://acmewidgets.io/"))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert at.warning[0].proto.title == "DEMO MODE: fictional data"
+    assert "The other companies are real" in at.warning[0].proto.body

@@ -98,10 +98,14 @@ with st.sidebar:
     st.caption("Account and contact intelligence for global-hiring prospects.")
 
 # The banner also shows with demo mode off while the fictional dataset is still loaded.
-if get_settings().demo_mode or any(is_demo_domain(c.domain) for c in db.list_companies()):
+demo = [is_demo_domain(c.domain) for c in db.list_companies()]
+if get_settings().demo_mode or any(demo):
     st.warning(
-        "Every company, person, email and phone number shown is invented. Domains use the "
-        "reserved `.example` TLD and phones use ranges set aside for fiction.",
+        ("Companies on the reserved `.example` domains, and their people, emails and phones, "
+         "are invented. The other companies are real, from public sources and licensed "
+         "providers." if not all(demo) else
+         "Every company, person, email and phone number shown is invented. Domains use the "
+         "reserved `.example` TLD and phones use ranges set aside for fiction."),
         title="DEMO MODE: fictional data",
         icon=":material/science:",
     )
