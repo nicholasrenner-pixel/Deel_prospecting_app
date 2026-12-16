@@ -42,6 +42,19 @@ TITLE_RE = re.compile(r"\b(CEO|CFO|COO|CTO|CPO|CHRO|CRO|CMO|Chief|Founder|Co-?fo
                       r"VP|Vice President|Head of|Director|General Counsel)\b")
 NAME_WORD = r"[A-ZÀ-Ý][a-zà-ÿ'’.-]+"
 NAME_RE = re.compile(rf"{NAME_WORD}(?: (?:de |van |von |da |di )?{NAME_WORD}){{1,3}}")
+# People listed under these headings are not the company's staff.
+OUTSIDERS_RE = re.compile(r"\b(investors?|backed by|backers|advisors?|advisory|board|angels?|"
+                          r"partners|customers|testimonials?)\b", re.IGNORECASE)
+STAFF_RE = re.compile(r"\b(team|leadership|leaders|executives?|management|founders)\b",
+                      re.IGNORECASE)
+# "CEO of Squarespace", "Partner at YC": a job at another company. Function words are fine.
+OTHER_ORG_RE = re.compile(r"\b(?:of|at)\s+(?!(?:the\s+)?(?:People|Finance|HR|Human|Talent|"
+                          r"Engineering|Operations|Product|Sales|Marketing|Design|Growth|Legal|"
+                          r"Revenue|Customer|Business|Global|International|Strategy|Data|"
+                          r"Security|Infrastructure|Research|Technology|Staff|Partnerships|"
+                          r"Communications|Brand|Accounting|Payroll|Total|Compensation|Benefits|"
+                          r"Recruiting|Workplace|IT|Information|Corporate|Board|Directors)\b)"
+                          r"([A-Z][\w&.-]*)")
 NOT_NAMES = {"Our", "The", "Meet", "Team", "About", "Contact", "Leadership", "Careers", "Join",
              "Board", "Investors", "Read", "More", "Learn", "View", "See"}
 
@@ -153,6 +166,14 @@ def _site_name(tree: HTMLParser) -> str | None:
     if title and (text := title.text(strip=True)):
         return re.split(r"\s+[|–—:-]\s+", text)[0].strip() or None
     return None
+
+
+def _own_role(title: str, company: str | None) -> bool:
+    """False for 'Former ...' and for a role at another company."""
+    if re.search(r"\b(former|ex-)", title, re.IGNORECASE):
+        return False
+    m = OTHER_ORG_RE.search(title)
+    return m is None or bool(company and company.lower().startswith(m.group(1).lower()))
 
 
 def _is_name(line: str) -> bool:
@@ -297,8 +318,15 @@ class WebsiteCollector:
         if any(k in path for k in TEAM_PATHS):
             lines = [ln.strip() for ln in text.split("\n") if ln.strip()]
             known_people = {p.name for p in f.people}
+            outsiders = False
             for name, title in zip(lines, lines[1:], strict=False):
-                if (_is_name(name) and TITLE_RE.search(title) and len(title) <= 80
+                if len(name) <= 40 and not _is_name(name):  # a heading or label line
+                    if OUTSIDERS_RE.search(name):
+                        outsiders = True
+                    elif STAFF_RE.search(name):
+                        outsiders = False
+                if (not outsiders and _is_name(name) and TITLE_RE.search(title)
+                        and len(title) <= 80 and _own_role(title, f.name)
                         and name not in known_people and len(f.people) < 50):
                     known_people.add(name)
                     f.people.append(Person(name=name, title=title, source_url=url))

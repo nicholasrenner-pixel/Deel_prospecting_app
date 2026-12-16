@@ -43,7 +43,10 @@ HOME = """<nav><a href="/about">About</a><a href="/careers">Careers</a><a href="
 CAREERS = """<h1>Join us</h1><a href="https://job-boards.greenhouse.io/acmewidgets">Open roles</a>
 <script src="https://boards.greenhouse.io/embed/job_board/js?for=acmewidgets"></script>"""
 ABOUT = """<h2>Leadership</h2><h3>Jane Okafor</h3><p>Chief Executive Officer</p>
-<h3>Tom Brandt</h3><p>VP People</p><p>Our Story</p><p>We started in 2019.</p>"""
+<h3>Tom Brandt</h3><p>VP People</p><h3>Rosa Lindqvist</h3><p>Former CEO of Examplecorp</p>
+<p>Our Story</p><p>We started in 2019.</p>
+<h2>Backed by great investors</h2><h3>Milo Hartwell</h3><p>Founder &amp; CEO of Samplesoft</p>
+<h3>Ines Varga</h3><p>Chief Executive Officer</p>"""  # fictional; not staff, so never saved
 LOCATIONS = """<h2>London, UK</h2><h2>Lisbon, Portugal</h2>
 <address>10 Hauptstrasse, Berlin, Germany</address>"""
 PRESS = f"""<ul><li><time datetime="{RECENT}">x</time>
