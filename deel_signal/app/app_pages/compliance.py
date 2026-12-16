@@ -13,6 +13,7 @@ from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.http import BLOCKED_DOMAINS
 from deel_signal.core.models import Contact, utcnow
+from deel_signal.core.scoring import country_name
 
 settings = get_settings()
 now = utcnow()
@@ -218,14 +219,21 @@ with crawler:
             "Discovery of real domains is blocked until CRAWLER_CONTACT_EMAIL is set in .env, "
             "so site owners can reach us."},
         {"Rule": "No LinkedIn scraping", "How it's enforced":
-            f"The HTTP client refuses any request to {', '.join(BLOCKED_DOMAINS)}. LinkedIn "
-            "URLs come only from licensed providers or the company's own site."},
+            f"The HTTP client refuses any request to {', '.join(BLOCKED_DOMAINS)}, and "
+            "Claude's web search blocks the same domains. LinkedIn URLs come only from "
+            "licensed providers or the company's own site."},
         {"Rule": "No auth walls or CAPTCHAs", "How it's enforced":
             "Public pages only, with no logins, cookies or CAPTCHA solving. A site whose "
             "robots.txt answers 401 or 403 is treated as a bot wall and not crawled."},
         {"Rule": "Personal contact data", "How it's enforced":
             "Never scraped. Emails and phones come only from licensed providers; personal "
-            "emails are dropped even when a provider returns them."},
+            "emails are dropped even when a provider returns them. From a company's own site "
+            "the app keeps only the names and titles of the leaders it publishes, with the "
+            "page as the source. Web search returns company facts only."},
+        {"Rule": "Market", "How it's enforced":
+            f"Only companies headquartered in {country_name(settings.market)} are prospected "
+            "(ONLY_HQ_COUNTRY); others are skipped before any contact lookup."
+            if settings.market else "Every country (ONLY_HQ_COUNTRY is empty)."},
     ]), hide_index=True,
         column_config={"How it's enforced": st.column_config.TextColumn(width="large")},
         alt="Crawler and data-collection rules and how each is enforced.")

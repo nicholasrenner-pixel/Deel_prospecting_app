@@ -33,16 +33,21 @@ part:
 
 | Key | Turns on |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude writes the briefs, talk tracks and sequences (otherwise template drafts built from the same signals) |
+| `ANTHROPIC_API_KEY` | Claude writes the briefs, talk tracks and sequences (otherwise template drafts built from the same signals), and the ICP tab finds real companies with Claude's web search |
+| `ANTHROPIC_ADVISOR_MODEL` | Default `claude-opus-5-5`: the web search can ask Opus once for a search plan ([advisor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool)). Empty turns it off |
+| `ONLY_HQ_COUNTRY` | Default `US`: only companies headquartered there are prospected; their hiring abroad still counts. Empty for every country |
 | `APOLLO_API_KEY`, `HUNTER_API_KEY`, `PDL_API_KEY` | Licensed contact data for real domains, in the waterfall order set on the Data providers page |
 | `CRAWLER_CONTACT_EMAIL` | Crawling real company websites (it goes in the User-Agent so site owners can reach you) |
+
+Without a contact provider, a real company's contacts are the leaders it names on its own team
+or about page: name and title, with the page as the source. Email and phone stay empty.
 
 ## What's in it
 
 | Page | What it does |
 |---|---|
 | Pipeline | KPIs, a map of where your accounts are hiring, the top 10 accounts to call today, and look-alikes of your top 5 |
-| Account discovery | Paste domains or search by ICP; runs the collectors and shows each stage as it goes |
+| Account discovery | Paste domains, or search by ICP (Claude web search with a key: each hit with why it fits and an evidence link); runs the collectors and shows each stage as it goes |
 | Account detail | Score gauge with every reason, a "why now" brief, talk tracks per persona, and a signal timeline linking each signal to its source |
 | Contacts | The buying committee with a badge for every field's source, retrieval date and confidence; CSV / HubSpot / Salesforce export |
 | Sequences | Email, call opener, voicemail and LinkedIn note per contact. Copy only: the app never sends anything |
@@ -109,11 +114,19 @@ prompt, so re-opening a page costs nothing; tokens and cost are shown under each
 Refusals and API errors fall back to the template with a note. Without a key, every draft is a
 template built from the same signals, and it passes the same checks.
 
+ICP search with a key runs Claude's web search (up to 8 searches, LinkedIn blocked, located in
+the market) with an Opus advisor, and returns companies through a strict tool schema that has
+no field for people. Its list is treated as a lead: only a company's own domain in the market
+survives, and discovery then checks the HQ on the company's own site. A search costs roughly
+$0.10–0.50 (tokens, advisor tokens at Opus rates, and $0.01 per search), shown on the page and
+written to the audit log.
+
 ## Compliance by design
 
 These rules are enforced in code, not left to the rep:
 
-- **No LinkedIn scraping.** The HTTP layer refuses any request to `linkedin.com`. LinkedIn URLs
+- **No LinkedIn scraping.** The HTTP layer refuses any request to `linkedin.com` (and
+  `lnkd.in`, `licdn.com`, `linkedin.cn`), and the web search blocks them too. LinkedIn URLs
   come only from licensed providers or the company's own website, and each one is labelled with
   its source.
 - **No personal data from scraping.** Phones come only from licensed providers, labelled
