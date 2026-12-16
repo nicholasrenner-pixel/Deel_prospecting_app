@@ -77,6 +77,7 @@ class Company(BaseModel):
     logo_url: str | None = None  # from the company's own schema.org data; loaded from their site
     linkedin_company_url: FieldValue | None = None
     hq_country: str | None = None  # ISO-3166 alpha-2
+    hq_state: str | None = None  # US state code (CA, NY...) when the HQ is in the US
     office_countries: list[str] = []  # countries with a known office/entity (incl. HQ)
     employee_count: int | None = None
     industry: str | None = None

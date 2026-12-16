@@ -1,13 +1,11 @@
-"""Pipeline overview: KPIs, hiring heatmap, the top 10 to call today, and lookalikes."""
-
-from collections import Counter
+"""Pipeline overview: KPIs, a US map of account HQs, the top 10 to call today, and lookalikes."""
 
 import pandas as pd
 import plotly.express as px
-import pycountry
 import streamlit as st
 
 from deel_signal.ai.lookalikes import lookalikes
+from deel_signal.collectors.locations import US_STATES
 from deel_signal.core import db
 from deel_signal.core.models import utcnow
 from deel_signal.core.scoring import active_config, country_name, why_now
@@ -54,48 +52,44 @@ with st.container(horizontal=True):
         help="Provider API cost across every enrichment job.",
     )
 
-# --- Where accounts are hiring --------------------------------------------------------------
-accounts_by_country = Counter(code for c in companies for code in c.open_roles_by_country)
-roles_by_country = Counter[str]()
+# --- Where accounts are headquartered (US map) -----------------------------------------------
+by_state: dict[str, list[str]] = {}
 for c in companies:
-    roles_by_country.update(c.open_roles_by_country)
-map_rows = [
-    {"iso3": country.alpha_3, "Country": country_name(code), "Accounts hiring": n,
-     "Open roles": roles_by_country[code]}
-    for code, n in accounts_by_country.items()
-    if (country := pycountry.countries.get(alpha_2=code))
-]
-fig = px.choropleth(
-    pd.DataFrame(map_rows),
-    locations="iso3",
-    color="Accounts hiring",
-    hover_name="Country",
-    hover_data={"iso3": False, "Open roles": True},
-)
-dark = st.context.theme.type == "dark"
-fig.update_geos(
-    showframe=False,
-    showcoastlines=False,
-    projection_type="natural earth",
-    bgcolor="rgba(0,0,0,0)",
-    landcolor="#262833" if dark else "#E4E4EC",
-    showcountries=True,
-    countrycolor="#0B0C11" if dark else "#FFFFFF",
-)
-fig.update_layout(margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=380)
-
-top_country = max(map_rows, key=lambda r: r["Accounts hiring"])
+    if c.hq_country == "US" and c.hq_state in US_STATES:
+        by_state.setdefault(c.hq_state, []).append(c.name)
+mapped = sum(len(names) for names in by_state.values())
 with st.container(border=True):
-    st.subheader("Where your accounts are hiring")
-    st.caption(
-        f"{len(map_rows)} countries. Most active: {top_country['Country']}, with "
-        f"{top_country['Accounts hiring']} accounts hiring there."
-    )
-    st.plotly_chart(
-        fig,
-        alt=f"World map of countries where pipeline accounts have open roles; "
-        f"{top_country['Country']} has the most accounts hiring.",
-    )
+    st.subheader("Where your accounts are headquartered")
+    if not by_state:
+        st.caption("No account has a known US state yet. It comes from the company's own "
+                   "published address or from the web search.")
+    else:
+        # Every state is drawn, so the whole country shows; states with no account stay neutral.
+        all_states = []
+        for code, name in US_STATES.items():
+            names = by_state.get(code, [])
+            all_states.append({"code": code, "State": name.title().replace(" Of ", " of "),
+                               "Accounts": len(names), "Companies": ", ".join(names[:5])
+                               + (" and more" if len(names) > 5 else "")})
+        map_rows = [r for r in all_states if r["Accounts"]]
+        dark = st.context.theme.type == "dark"
+        empty, edge = ("#262833", "#0B0C11") if dark else ("#E4E4EC", "#FFFFFF")
+        fig = px.choropleth(pd.DataFrame(all_states), locations="code",
+                            locationmode="USA-states", scope="usa", color="Accounts",
+                            hover_name="State", color_continuous_scale=[empty, "#5B5BD6"],
+                            hover_data={"code": False, "Accounts": True, "Companies": True})
+        fig.update_traces(marker_line_color=edge)
+        fig.update_geos(bgcolor="rgba(0,0,0,0)", showlakes=False)
+        fig.update_layout(margin={"l": 0, "r": 0, "t": 0, "b": 0}, height=380,
+                          coloraxis_colorbar={"dtick": 1})
+        top = max(map_rows, key=lambda r: r["Accounts"])
+        unmapped = len(companies) - mapped
+        st.caption(f"{mapped} accounts across {len(map_rows)} states."
+                   + (f" Most: {top['State']}, with {top['Accounts']}." if top["Accounts"] > 1
+                      else "")
+                   + (f" {unmapped} more don't publish their state." if unmapped else ""))
+        st.plotly_chart(fig, alt=f"US map of where pipeline accounts are headquartered, by "
+                                 f"state; {top['State']} has the most.")
 
 # --- Top 10 to call today -------------------------------------------------------------------
 top = pd.DataFrame(

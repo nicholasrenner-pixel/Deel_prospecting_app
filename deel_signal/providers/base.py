@@ -87,6 +87,7 @@ class CompanyHit(BaseModel):
     employee_count: int | None = None
     industry: str | None = None
     hq_country: str | None = None
+    hq_state: str | None = None  # US state code
     source: str
     reason: str = ""  # why it fits, from a web search
     evidence_url: str | None = None

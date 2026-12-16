@@ -194,7 +194,8 @@ with by_icp, st.form("icp"):
                     alt="Companies the web search found, why each fits and the page that shows it",
                 )
             to_run = [h.domain for h in hits]
-            hints = {h.domain: h.hq_country for h in hits if h.hq_country}
+            hints = {h.domain: "-".join(filter(None, (h.hq_country, h.hq_state)))
+                     for h in hits if h.hq_country}
 
 if to_run:
     run_discovery(to_run, hints)

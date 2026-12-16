@@ -326,8 +326,10 @@ async def test_hq_hint_from_a_company_search_keeps_a_us_company(
     monkeypatch.setenv("ONLY_HQ_COUNTRY", "US")
     get_settings.cache_clear()
     with site:
-        [r] = await discover(["acmewidgets.io"], http=http, hq_hints={"acmewidgets.io": "US"})
+        [r] = await discover(["acmewidgets.io"], http=http,
+                             hq_hints={"acmewidgets.io": "US-CA"})
     assert r.company is not None and r.company.hq_country == "US"
+    assert r.company.hq_state == "CA"
     gap = next(s for s in r.company.signals if s.type == "new_country" and s.countries)
     assert "US" not in gap.countries  # hiring abroad from a US HQ is the EOR signal
 
@@ -346,3 +348,12 @@ def test_pages_show_only_market_companies(seeded_db: Path,
     assert not at.exception
     shown = set(at.dataframe[0].value["Account"])
     assert shown and shown <= {c.name for c in market}
+
+
+def test_us_state_from_the_sites_own_address() -> None:
+    from deel_signal.collectors.website import _address_state
+    org = {"address": {"@type": "PostalAddress", "addressCountry": "US",
+                       "addressLocality": "Austin", "addressRegion": "Texas"}}
+    assert _address_state(org) == "TX"
+    assert _address_state({"address": "500 Main St, Boise, ID 83702"}) == "ID"
+    assert _address_state({"address": {"addressCountry": "GB"}}) is None

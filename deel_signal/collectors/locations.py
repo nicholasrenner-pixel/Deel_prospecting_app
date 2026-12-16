@@ -96,6 +96,7 @@ def _words(words: Iterable[str]) -> re.Pattern[str]:
 
 
 _STATE_RE = _words(US_STATES.values())
+_STATE_CODES = {name.lower(): code for code, name in US_STATES.items()}
 _PROVINCE_RE = _words(CA_PROVINCES.values())
 _AU_STATE_RE = _words(AU_STATES)
 
@@ -114,6 +115,16 @@ _AU_PLACE_RE = _after_place(AU_STATES)
 _NAME_RE = _words(NAMES)
 _CITY_RE = _words(CITIES)
 _CODE_RE = re.compile(r"[A-Z]{2,3}")
+
+
+def us_state(text: str | None) -> str | None:
+    """'Paoli, Pennsylvania' or 'San Francisco, CA' -> the US state code, else None."""
+    if not text:
+        return None
+    if m := _STATE_RE.search(text):
+        return _STATE_CODES[m.group(0).lower()]
+    m = re.search(r"(?:^|,\s*)([A-Z]{2})(?:\s+\d{5})?\s*$", text.strip())
+    return m.group(1) if m and m.group(1) in US_STATES else None
 
 
 def parse_location(text: str | None) -> set[str]:

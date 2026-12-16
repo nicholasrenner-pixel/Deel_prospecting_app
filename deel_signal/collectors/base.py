@@ -59,6 +59,7 @@ class Findings(BaseModel):
     name: str | None = None
     logo_url: str | None = None
     hq_country: str | None = None
+    hq_state: str | None = None  # US state code
     office_countries: list[str] = []
     employee_count: int | None = None
     linkedin_company_url: FieldValue | None = None

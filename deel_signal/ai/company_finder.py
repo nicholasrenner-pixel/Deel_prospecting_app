@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 import structlog
 
 from deel_signal.ai.llm import AiError, _api_error, cost, make_client, render
+from deel_signal.collectors.locations import US_STATES
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.dedupe import canonical_domain, is_demo_domain
@@ -52,12 +53,14 @@ SUBMIT_TOOL: dict[str, Any] = {
         "properties": {"companies": {"type": "array", "items": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["name", "domain", "hq_country", "employee_estimate", "industry",
-                         "reason", "evidence_url"],
+            "required": ["name", "domain", "hq_country", "hq_state", "employee_estimate",
+                         "industry", "reason", "evidence_url"],
             "properties": {
                 "name": {"type": "string"},
                 "domain": {"type": "string", "description": "The company's own website domain"},
                 "hq_country": {"type": "string", "description": "ISO 3166 alpha-2, e.g. US"},
+                "hq_state": {"type": "string",
+                             "description": "US state code of the HQ (e.g. CA); empty if not US"},
                 "employee_estimate": {"type": ["integer", "null"]},
                 "industry": {"type": "string"},
                 "reason": {"type": "string", "description": "One sentence: why it fits"},
@@ -173,11 +176,13 @@ def _valid(found: list[dict[str, Any]], market: str | None, limit: int) -> list[
                 or (market and hq != market)):
             log.info("company_search_dropped", domain=domain, hq=hq)
             continue
+        state = str(c.get("hq_state", "")).strip().upper()
         evidence = str(c.get("evidence_url", ""))
         if not evidence.startswith("https://") or is_blocked(urlparse(evidence).hostname or ""):
             evidence = ""
         hits[domain] = CompanyHit(
             domain=domain, name=str(c.get("name") or domain), hq_country=hq,
+            hq_state=state if hq == "US" and state in US_STATES else None,
             employee_count=c.get("employee_estimate"), industry=c.get("industry") or None,
             reason=str(c.get("reason", "")),
             evidence_url=evidence or None,

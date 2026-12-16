@@ -79,8 +79,8 @@ async def discover(
     collectors: list[Collector] | None = None,
     hq_hints: dict[str, str] | None = None,
 ) -> list[DiscoveryResult]:
-    """hq_hints: HQ countries a company search already found, with a source. A hint is the
-    starting HQ; collectors only fill the HQ in when it is still unknown."""
+    """hq_hints: HQs a company search already found, as ISO 3166 codes ("US" or "US-CA"). A
+    hint is the starting HQ; collectors only fill the HQ in when it is still unknown."""
     settings = get_settings()
     check_crawler_contact(settings, domains)
     chain = collectors if collectors is not None else default_collectors(settings)
@@ -111,7 +111,9 @@ async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
 
     with structlog.contextvars.bound_contextvars(request_id=str(job.id), domain=domain):
         db.save_job(job)
-        f = Findings(domain=domain, website=f"https://{domain}/", hq_country=hq_hint)
+        country, _, state = (hq_hint or "").partition("-")
+        f = Findings(domain=domain, website=f"https://{domain}/", hq_country=country or None,
+                     hq_state=state if country == "US" and state else None)
         if is_demo_domain(domain):
             company = await _replay(domain, job, [c.name for c in collectors], mark)
             if company is None:
@@ -322,7 +324,7 @@ def to_company(f: Findings, existing: Company | None, clean: bool) -> Company:
     offices = set(f.office_countries) | ({f.hq_country} if f.hq_country else set())
     found: dict[str, Any] = {
         "name": f.name, "logo_url": f.logo_url, "linkedin_company_url": f.linkedin_company_url,
-        "hq_country": f.hq_country, "office_countries": sorted(offices),
+        "hq_country": f.hq_country, "hq_state": f.hq_state, "office_countries": sorted(offices),
         "employee_count": f.employee_count, "funding_stage": f.funding_stage,
         "last_funding_date": f.last_funding_date,
         "open_roles_by_country": f.open_roles_by_country,

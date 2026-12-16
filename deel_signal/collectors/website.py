@@ -22,7 +22,7 @@ from selectolax.lexbor import LexborHTMLParser as HTMLParser
 from selectolax.lexbor import LexborNode as Node
 
 from deel_signal.collectors.base import Article, CollectorError, Findings, Person
-from deel_signal.collectors.locations import parse_location
+from deel_signal.collectors.locations import parse_location, us_state
 from deel_signal.core.config import CRAWLER_TOKEN
 from deel_signal.core.dedupe import canonical_domain
 from deel_signal.core.http import ForbiddenHostError, Http, is_blocked
@@ -144,6 +144,17 @@ def _address_countries(org: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _address_state(org: dict[str, Any]) -> str | None:
+    """The US state of the first schema.org address: addressRegion, or a 'City, ST' string."""
+    for a in _as_list(org.get("address")):
+        if isinstance(a, str):
+            return us_state(a)
+        if isinstance(a, dict):
+            region = a.get("addressRegion")
+            return us_state(region if isinstance(region, str) else None)
+    return None
+
+
 def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else ([] if value is None else [value])
 
@@ -261,6 +272,8 @@ class WebsiteCollector:
             countries = _address_countries(org)
             if countries and not f.hq_country:
                 f.hq_country = countries[0]
+            if f.hq_country == "US" and not f.hq_state:
+                f.hq_state = _address_state(org)
             for c in countries:
                 f.add_office(c)
             f.employee_count = f.employee_count or _employee_count(org)

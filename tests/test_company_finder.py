@@ -38,6 +38,7 @@ PAUSED = message("pause_turn", [
 
 def company(domain: str, hq: str = "US", evidence: str = "https://news.example.org/a") -> dict:
     return {"name": domain.split(".")[0].title(), "domain": domain, "hq_country": hq,
+            "hq_state": "CA" if hq == "US" else "",
             "employee_estimate": 300, "industry": "Fintech", "reason": "Hiring in Poland.",
             "evidence_url": evidence}
 
@@ -79,6 +80,7 @@ def test_finds_validated_us_companies(us_market: None) -> None:
 
     assert [h.domain for h in hits] == ["acmepay.com", "bolt-ledger.io"]
     assert hits[0].reason == "Hiring in Poland." and hits[0].hq_country == "US"
+    assert hits[0].hq_state == "CA"
     assert hits[1].evidence_url is None  # LinkedIn is never kept, not even as evidence
 
     first, resumed = (json.loads(r.content) for r in seen)

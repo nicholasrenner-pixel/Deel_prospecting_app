@@ -1,6 +1,6 @@
 import pytest
 
-from deel_signal.collectors.locations import parse_location
+from deel_signal.collectors.locations import parse_location, us_state
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -38,3 +38,17 @@ from deel_signal.collectors.locations import parse_location
 ])
 def test_parse_location(text: str | None, expected: set[str]) -> None:
     assert parse_location(text) == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Paoli, Pennsylvania", "PA"),
+    ("San Francisco, CA", "CA"),
+    ("New York, NY 10001", "NY"),
+    ("CA", "CA"),
+    ("california", "CA"),
+    ("London", None),
+    ("Toronto, ON", None),
+    (None, None),
+])
+def test_us_state(text: str | None, expected: str | None) -> None:
+    assert us_state(text) == expected
