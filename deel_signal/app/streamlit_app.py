@@ -1,10 +1,23 @@
 """Entrypoint (`make run`): routes the pages and shows the demo banner on every page."""
 
+from datetime import timedelta
+
 import streamlit as st
 
+from deel_signal import maintenance
 from deel_signal.core.config import get_settings
 
 st.set_page_config(page_title="Deel Signal", page_icon=":material/insights:", layout="wide")
+
+
+
+@st.cache_resource(ttl=timedelta(days=1), show_spinner=False)
+def daily_maintenance(db_path: str) -> str:
+    """Retention sweep and re-scoring, at most once a day per database."""
+    return maintenance.run()
+
+
+daily_maintenance(str(get_settings().db_path))
 
 page = st.navigation({
     "Prospecting": [
@@ -54,6 +67,15 @@ page = st.navigation({
             title="Data providers",
             icon=":material/hub:",
             help="API key status, the contact waterfall order, and spend on data.",
+        ),
+    ],
+    "Compliance": [
+        st.Page(
+            "app_pages/compliance.py",
+            title="Compliance",
+            icon=":material/verified_user:",
+            help="Region rules, suppression list, data subject requests, retention, the audit "
+            "log and crawler rules.",
         ),
     ],
 })

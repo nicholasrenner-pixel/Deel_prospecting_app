@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from deel_signal.core.compliance import lawful_basis, region_rule
+from deel_signal.core.compliance import field_sources, lawful_basis, region_rule
 from deel_signal.core.models import Company, Contact, EnrichmentJob, FieldValue, Signal
 from deel_signal.core.scoring import country_list, no_office
 from deel_signal.enrichment.phone_normalize import normalize_phone
@@ -297,11 +297,13 @@ def build_contacts(c: Company) -> list[Contact]:
                 retrieved_at=retrieved, confidence=round(rng.uniform(0.7, 0.95), 2))
 
         rule = region_rule(country)
-        out.append(Contact(
+        p = Contact(
             id=next_id(), company_id=c.id, full_name=f"{first} {last}", title=title,
             persona=persona, seniority=seniority,
             work_email=email, business_phone=phone, linkedin_url=linkedin,
-            location_country=country, region_rule=rule, lawful_basis=lawful_basis(rule)))
+            location_country=country, region_rule=rule, collected_at=retrieved)
+        p.lawful_basis = lawful_basis(rule, field_sources(p))
+        out.append(p)
     return out
 
 
@@ -326,6 +328,14 @@ def main() -> None:
         companies.append(c)
         contacts.extend(people)
         jobs.extend(build_jobs(c, len(people)))
+    # A few contacts sit just inside the 90-day retention window, so the Compliance page has
+    # something "expiring soon" to show. Set after generation so the random draws don't move.
+    for i, p in enumerate(contacts[7::20]):
+        when = ago(78 + i)
+        p.collected_at = when
+        for f in (p.work_email, p.business_phone, p.linkedin_url):
+            if f:
+                f.retrieved_at = when
     doc = {
         "anchor": ANCHOR.isoformat(),
         "companies": [c.model_dump(mode="json", exclude={"countries_with_open_roles",

@@ -41,6 +41,7 @@ def load_seed(path: Path, now: datetime) -> SeedFile:
             c.last_funding_date += timedelta(days=delta.days)
         _shift_field(c.linkedin_company_url, delta)
     for p in seed.contacts:
+        p.collected_at += delta
         for f in (p.work_email, p.business_phone, p.linkedin_url):
             _shift_field(f, delta)
     for j in seed.jobs:

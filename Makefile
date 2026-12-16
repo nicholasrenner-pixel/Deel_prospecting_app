@@ -1,7 +1,7 @@
 # Each recipe is one `uv run` line so it works from cmd.exe (Windows make) and sh alike.
 APP := deel_signal/app/streamlit_app.py
 
-.PHONY: setup demo run test lint seed-json
+.PHONY: setup demo run test lint seed-json maintenance
 
 setup:  ## install Python 3.13 + all dependencies into .venv
 	uv sync
@@ -20,3 +20,6 @@ lint:  ## ruff everywhere, mypy --strict on core/ and ai/
 
 seed-json:  ## regenerate deel_signal/data/demo_seed.json from scripts/build_demo_seed.py
 	uv run python scripts/build_demo_seed.py
+
+maintenance:  ## daily retention sweep + re-score (schedule with cron / Task Scheduler)
+	uv run python -m deel_signal.maintenance

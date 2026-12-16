@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Engine
-from sqlmodel import Session, SQLModel, create_engine, select
+from sqlmodel import Session, SQLModel, col, create_engine, delete, func, or_, select
 
 from deel_signal.core.config import get_settings
 from deel_signal.core.models import (
@@ -21,10 +21,12 @@ from deel_signal.core.models import (
     Contact,
     ContactRow,
     EnrichmentJob,
+    HttpCacheRow,
     JobRow,
     JobSnapshot,
     Sequence,
     SequenceRow,
+    SuppressionEntry,
 )
 
 
@@ -155,3 +157,65 @@ def delete_sequence(contact_id: UUID) -> None:
     with session() as s:
         if row := s.get(SequenceRow, str(contact_id)):
             s.delete(row)
+
+
+def list_ai_outputs(subject: str) -> list[dict[str, Any]]:
+    with session() as s:
+        return [r.data for r in s.exec(select(AiOutputRow).where(AiOutputRow.subject == subject))]
+
+
+def delete_ai_outputs(subject: str) -> int:
+    with session() as s:
+        rows = list(s.exec(select(AiOutputRow).where(AiOutputRow.subject == subject)))
+        for r in rows:
+            s.delete(r)
+        return len(rows)
+
+
+def delete_contact(contact_id: UUID) -> None:
+    with session() as s:
+        if row := s.get(ContactRow, str(contact_id)):
+            s.delete(row)
+
+
+def _mentions(texts: list[str]) -> Any:
+    return or_(*(col(HttpCacheRow.body).contains(t, autoescape=True) for t in texts))
+
+
+def count_cache_containing(texts: list[str]) -> int:
+    if not texts:
+        return 0
+    with session() as s:
+        return s.exec(select(func.count()).select_from(HttpCacheRow).where(_mentions(texts))).one()
+
+
+def delete_cache_containing(texts: list[str]) -> int:
+    """Drop cached web pages that mention any of texts (a DSR erasure reaches the cache too)."""
+    if not texts:
+        return 0
+    with session() as s:
+        n = s.exec(select(func.count()).select_from(HttpCacheRow).where(_mentions(texts))).one()
+        s.exec(delete(HttpCacheRow).where(_mentions(texts)))
+        return n
+
+
+def list_suppression() -> list[SuppressionEntry]:
+    with session() as s:
+        q = select(SuppressionEntry).order_by(col(SuppressionEntry.created_at).desc())
+        return list(s.exec(q))
+
+
+def add_suppression(kind: str, value: str, reason: str = "") -> bool:
+    """Value must already be normalized (see compliance.normalize). False if already listed."""
+    with session() as s:
+        exists = s.exec(select(SuppressionEntry).where(SuppressionEntry.kind == kind,
+                                                       SuppressionEntry.value == value)).first()
+        if exists:
+            return False
+        s.add(SuppressionEntry(kind=kind, value=value, reason=reason))
+        return True
+
+
+def delete_suppression(ids: list[int]) -> None:
+    with session() as s:
+        s.exec(delete(SuppressionEntry).where(col(SuppressionEntry.id).in_(ids)))

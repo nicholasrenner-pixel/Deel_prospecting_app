@@ -71,7 +71,7 @@ with st.container(horizontal=True):
 
 table = pd.DataFrame([{
     "Score": c.contact_score,
-    "Name": c.full_name,
+    "Name": f"🚫 {c.full_name}" if c.do_not_contact else c.full_name,
     "Title": c.title,
     "Persona": c.persona,
     "Account": companies[c.company_id].name,
@@ -85,7 +85,8 @@ table = pd.DataFrame([{
     "Website": str(companies[c.company_id].website),
 } for c in shown])
 st.caption("Select a row for every field's source, retrieval date and history. 🟢 confident and "
-           "verified · 🟡 unconfirmed · 🔴 failed a check or low confidence.")
+           "verified · 🟡 unconfirmed · 🔴 failed a check or low confidence · 🚫 on the "
+           "suppression list: do not contact.")
 event = st.dataframe(
     table,
     hide_index=True,
@@ -137,6 +138,9 @@ if rows := event.selection.rows:
             },
             alt=f"Provenance of every contact field for {c.full_name}.",
         )
+        if c.do_not_contact:
+            st.warning("On the suppression list: no outreach is drafted or exported.",
+                       icon=":material/block:")
         st.page_link("app_pages/sequences.py", label=f"Draft outreach to {c.full_name}",
                      icon=":material/forward_to_inbox:",
                      query_params={"company": companies[c.company_id].domain,

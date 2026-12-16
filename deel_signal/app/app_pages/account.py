@@ -182,7 +182,8 @@ with st.container(border=True):
                           x="Taken", y="Open roles", height=200)
 
 # --- People ---------------------------------------------------------------------------------
-people = sorted(db.list_contacts(c.id), key=lambda p: -p.contact_score)
+people = sorted((p for p in db.list_contacts(c.id) if not p.do_not_contact),
+                key=lambda p: -p.contact_score)  # suppressed people are never suggested
 with st.container(border=True):
     st.subheader("People to call")
     if not people:

@@ -122,7 +122,8 @@ class Contact(BaseModel):
     region_rule: RegionRule = "other"
     lawful_basis: str | None = None  # legitimate-interest note for GDPR / UK GDPR contacts
     contact_score: float = 0.0
-    do_not_contact: bool = False
+    do_not_contact: bool = False  # set from the suppression list; blocks drafts and exports
+    collected_at: datetime = Field(default_factory=utcnow)  # first stored; retention fallback
     # Values that lost a merge (lower confidence, other provider), kept per field for audit.
     field_history: dict[str, list[FieldValue]] = {}
 

@@ -21,7 +21,7 @@ from deel_signal.collectors.news import NewsCollector
 from deel_signal.collectors.techstack import TechStackCollector
 from deel_signal.collectors.website import WebsiteCollector
 from deel_signal.core import db
-from deel_signal.core.compliance import lawful_basis, region_rule
+from deel_signal.core.compliance import Suppression, field_sources, lawful_basis, region_rule
 from deel_signal.core.config import Settings, get_settings
 from deel_signal.core.dedupe import is_demo_domain, merge_fields, same_person
 from deel_signal.core.http import Http
@@ -156,7 +156,12 @@ async def _find_contacts(company: Company, f: Findings, http: Http, job: Enrichm
     """Providers stage (waterfall) then verify stage (email checks, E.164 phones)."""
     pcfg = active_providers_config()
     providers = providers_for(company.domain, http, pcfg.order)
+    sup = Suppression.load()
     mark(PROVIDERS, "running")
+    if company.domain in sup.domains:
+        mark(PROVIDERS, "skipped: domain is on the suppression list")
+        mark(VERIFY, "skipped")
+        return [], [f"{company.domain} is on the suppression list, so no contacts were looked up."]
     if not providers:
         mark(PROVIDERS, "skipped: no licensed provider configured")
         mark(VERIFY, "skipped")
@@ -165,8 +170,10 @@ async def _find_contacts(company: Company, f: Findings, http: Http, job: Enrichm
     known = [contact_to_raw(c, company.domain) for c in db.list_contacts(company.id)]
     known += [RawContact(full_name=p.name, title=p.title, domain=company.domain)
               for p in f.people]  # named on the company's own team page; providers fill the rest
-    result = await run_waterfall(company.domain, company.employee_count, providers, pcfg,
-                                 active_config(), known)
+    result = await run_waterfall(
+        company.domain, company.employee_count, providers, pcfg, active_config(), known,
+        exclude=lambda r: sup.reason(r.full_name, company.domain,
+                                     r.work_email.value if r.work_email else None) is not None)
     job.errors += result.errors
     mark(PROVIDERS, f"done: {len(result.people)} people, ${result.cost_usd:.2f}")
 
@@ -203,21 +210,23 @@ def save_people(people: list[RawContact], company: Company, cfg: ScoringConfig) 
     """Merge into the stored contacts (same person = same name key or fuzzy match >= 90), score,
     save. A stored contact keeps its persona and title; its fields go to the most confident."""
     existing = db.list_contacts(company.id)
+    sup = Suppression.load()
     saved = []
     for r in people:
         persona = classify_persona(r.title)
-        if persona is None:
-            continue
+        email = r.work_email.value if r.work_email else None
+        if persona is None or sup.reason(r.full_name, company.domain, email):
+            continue  # never store a suppressed person, even what a provider just returned
         match = next((c for c in existing if same_person(c.full_name, r.full_name)), None)
         if match is None:
             country = r.location_country or company.hq_country
             rule = region_rule(country)
             match = Contact(company_id=company.id, full_name=r.full_name, title=r.title,
                             persona=persona, seniority=seniority_of(r.title),
-                            location_country=country, region_rule=rule,
-                            lawful_basis=lawful_basis(rule))
+                            location_country=country, region_rule=rule)
             existing.append(match)
         merge_fields(match, r)
+        match.lawful_basis = lawful_basis(match.region_rule, field_sources(match))
         match.contact_score = contact_score(match, cfg, company.employee_count)
         db.save_contact(match)
         saved.append(match)

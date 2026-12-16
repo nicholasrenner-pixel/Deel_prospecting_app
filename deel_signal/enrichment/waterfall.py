@@ -9,6 +9,8 @@ A provider that errors (bad key, quota) is reported once and skipped for the res
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from pydantic import BaseModel
 
 from deel_signal.core.dedupe import CONTACT_FIELDS, merge_fields, same_person
@@ -59,7 +61,9 @@ def _priority(r: RawContact, scoring: ScoringConfig) -> float:
 async def run_waterfall(domain: str, employee_count: int | None,
                         providers: list[ContactProvider], cfg: ProvidersConfig,
                         scoring: ScoringConfig, known: list[RawContact] | None = None,
+                        exclude: Callable[[RawContact], bool] | None = None,
                         ) -> WaterfallResult:
+    """exclude: people never to enrich (the suppression list), checked before any spend."""
     titles = search_titles(employee_count, scoring.contact.small_company_max)
     calls: dict[str, int] = {}
     errors: list[str] = []
@@ -83,7 +87,8 @@ async def run_waterfall(domain: str, employee_count: int | None,
         for r in found:
             _absorb(people, r)
 
-    people = sorted((r for r in people if classify_persona(r.title)),
+    people = sorted((r for r in people if classify_persona(r.title)
+                     and not (exclude and exclude(r))),
                     key=lambda r: -_priority(r, scoring))[: cfg.max_contacts]
     for i, r in enumerate(people):
         for p in list(alive):
