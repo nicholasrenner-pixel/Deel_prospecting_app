@@ -5,7 +5,9 @@ from datetime import timedelta
 import streamlit as st
 
 from deel_signal import maintenance
+from deel_signal.core import db
 from deel_signal.core.config import get_settings
+from deel_signal.core.dedupe import is_demo_domain
 
 st.set_page_config(page_title="Deel Signal", page_icon=":material/insights:", layout="wide")
 
@@ -84,11 +86,12 @@ with st.sidebar:
     st.markdown("**Deel Signal**")
     st.caption("Account and contact intelligence for global-hiring prospects.")
 
-if get_settings().demo_mode:
+# The banner also shows with demo mode off while the fictional dataset is still loaded.
+if get_settings().demo_mode or any(is_demo_domain(c.domain) for c in db.list_companies()):
     st.warning(
         "Every company, person, email and phone number shown is invented. Domains use the "
         "reserved `.example` TLD and phones use ranges set aside for fiction.",
-        title="Demo mode: fictional data",
+        title="DEMO MODE: fictional data",
         icon=":material/science:",
     )
 

@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     providers_config: Path = ROOT / "config" / "providers.yaml"  # waterfall defaults, committed
     providers_override: Path = ROOT / "var" / "providers.yaml"  # waterfall saved from Settings
     seed_path: Path = ROOT / "deel_signal" / "data" / "demo_seed.json"
+    app_override: Path = ROOT / "var" / "app.yaml"  # the demo-mode toggle, saved from Settings
 
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-sonnet-5-5"
@@ -49,7 +50,25 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    s = Settings()
+    if s.app_override.exists():
+        try:
+            over = yaml.safe_load(s.app_override.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            structlog.get_logger().warning("override_invalid", path=str(s.app_override))
+            over = {}
+        if isinstance(over, dict) and isinstance(over.get("demo_mode"), bool):
+            s = s.model_copy(update={"demo_mode": over["demo_mode"]})
+    return s
+
+
+def save_demo_mode(on: bool) -> None:
+    """The Settings toggle. Overrides DEMO_MODE in .env until var/app.yaml is deleted."""
+    path = get_settings().app_override
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# Saved from the Data providers page. Delete to use DEMO_MODE from .env.\n"
+                    + yaml.safe_dump({"demo_mode": on}), encoding="utf-8")
+    get_settings.cache_clear()
 
 
 M = TypeVar("M", bound=BaseModel)

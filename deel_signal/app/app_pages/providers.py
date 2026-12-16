@@ -5,7 +5,7 @@ import streamlit as st
 
 from deel_signal.ai import llm as ai_llm
 from deel_signal.core import db
-from deel_signal.core.config import get_settings, read_yaml
+from deel_signal.core.config import get_settings, read_yaml, save_demo_mode
 from deel_signal.providers.registry import (
     ADAPTERS,
     ProvidersConfig,
@@ -37,11 +37,22 @@ def _reset() -> None:
     st.toast("Back to the default waterfall.", icon=":material/restart_alt:")
 
 
+def _toggle_demo() -> None:
+    on = st.session_state["demo_toggle"]
+    save_demo_mode(on)
+    db.audit("demo_mode", "settings", f"Demo mode turned {'on' if on else 'off'}")
+
+
 st.title("Data providers")
-if settings.demo_mode:
-    st.info("Fictional `.example` domains use mock providers, so nothing is spent. Real domains "
-            "use only the providers with a key below. Set `DEMO_MODE=false` in `.env` to turn "
-            "demo mode off.", title="Demo mode is on", icon=":material/science:")
+with st.container(border=True):
+    st.toggle("Demo mode", value=settings.demo_mode, key="demo_toggle", on_change=_toggle_demo,
+              help="Saved in var/app.yaml, overriding DEMO_MODE in .env.")
+    if settings.demo_mode:
+        st.caption("On: fictional `.example` domains use mock providers, so nothing is spent. "
+                   "Real domains use only the providers with a key below.")
+    else:
+        st.caption("Off: only providers with a key are used. Fictional `.example` domains get "
+                   "no contacts, and ICP search needs an Apollo key.")
 
 status = provider_status()
 with st.container(border=True):

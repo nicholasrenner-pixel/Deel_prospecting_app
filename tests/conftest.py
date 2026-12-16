@@ -16,6 +16,8 @@ def tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     monkeypatch.setenv("DEMO_STAGE_LATENCY", "0")
     monkeypatch.setenv("SCORING_OVERRIDE", str(tmp_path / "scoring.yaml"))
     monkeypatch.setenv("PROVIDERS_OVERRIDE", str(tmp_path / "providers.yaml"))
+    monkeypatch.setenv("APP_OVERRIDE", str(tmp_path / "app.yaml"))
+    monkeypatch.setenv("DEMO_MODE", "true")
     for key in ("APOLLO_API_KEY", "HUNTER_API_KEY", "PDL_API_KEY", "ANTHROPIC_API_KEY"):
         monkeypatch.setenv(key, "")  # a real key in .env must never reach a test
     monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "")  # tests opt in explicitly

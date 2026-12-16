@@ -4,10 +4,22 @@
 # Categorical palettes were checked for color-vision deficiencies in both modes
 # (adjacent pairs; the first three slots also pass all pairs, for scatter charts).
 
+# Fonts are self-hosted (deel_signal/app/static/fonts, SIL OFL): the browser makes no request
+# to Google Fonts, which would send each viewer's IP address to a third party.
+[[theme.fontFaces]]
+family = "Geist"
+url = "app/static/fonts/Geist-Variable.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Geist Mono"
+url = "app/static/fonts/GeistMono-Variable.woff2"
+weight = "100 900"
+
 [theme]
-font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"
-headingFont = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"
-codeFont = "'Geist Mono':https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap"
+font = "Geist"
+headingFont = "Geist"
+codeFont = "Geist Mono"
 baseFontSize = 14
 baseFontWeight = 400
 codeFontSize = "13px"
@@ -128,6 +140,9 @@ textColor = "#E9E9F1"
 borderColor = "#262833"
 primaryColor = "#5E5CE6"
 linkColor = "#A3A6FF"
+
+[server]
+enableStaticServing = true
 
 # Compliance-first: no usage telemetry leaves the machine.
 [browser]

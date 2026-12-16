@@ -34,7 +34,7 @@ def test_seed_round_trip(seeded_db: Path) -> None:
 def test_home_renders_demo_data(seeded_db: Path) -> None:
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
-    assert at.warning[0].proto.title == "Demo mode: fictional data"
+    assert at.warning[0].proto.title == "DEMO MODE: fictional data"
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Accounts found"] == "25"
     assert len(at.dataframe[0].value) == 10

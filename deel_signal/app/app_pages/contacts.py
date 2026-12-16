@@ -6,6 +6,7 @@ import streamlit as st
 from deel_signal.core import db
 from deel_signal.core.models import Contact, FieldValue
 from deel_signal.core.scoring import country_name
+from deel_signal.exports import csv_export
 
 NOT_LICENSED = "Not available from licensed sources"
 CHECK_LABELS = {"valid": "Valid", "risky": "Risky", "invalid": "Invalid"}
@@ -103,6 +104,19 @@ event = st.dataframe(
     alt="Contacts ranked by score with email, phone and LinkedIn, each with its source and "
         "verification.",
 )
+
+with st.container(horizontal=True, vertical_alignment="center"):
+    for fmt, label in (("csv", "CSV"), ("hubspot", "HubSpot"), ("salesforce", "Salesforce")):
+        export = csv_export.build(shown, companies, fmt)
+        st.download_button(
+            f"Export {label}", export.text, file_name=export.filename, mime="text/csv",
+            icon=":material/download:", disabled=not export.exported, key=f"export_{fmt}",
+            on_click=csv_export.log_download, args=(export,),
+            help="The filtered contacts, minus anyone on the suppression list. HubSpot and "
+                 "Salesforce files use their field names; fields ending in __c or starting "
+                 "with deel_signal_ are custom fields to create once.")
+    if blocked := export.excluded.total():
+        st.caption(f"{blocked} suppressed contact(s) left out of every export.")
 
 if rows := event.selection.rows:
     c = shown[rows[0]]
