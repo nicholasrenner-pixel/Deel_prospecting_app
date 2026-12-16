@@ -1,0 +1,9 @@
+# Contact data waterfall. Providers are tried in this order. For each person, a field stops
+# being looked up once its confidence reaches the threshold, so later (often pricier) providers
+# are only paid for what earlier ones couldn't find. The Settings page edits these live.
+order: [apollo, pdl, hunter]
+max_contacts: 6   # people per account, best personas first
+thresholds:
+  work_email: 0.8
+  business_phone: 0.7
+  linkedin_url: 0.8

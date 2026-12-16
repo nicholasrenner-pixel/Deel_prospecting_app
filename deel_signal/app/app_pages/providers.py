@@ -1,0 +1,109 @@
+"""Data providers: which licensed sources are on, the waterfall order, and what data costs."""
+
+import pandas as pd
+import streamlit as st
+
+from deel_signal.core import db
+from deel_signal.core.config import get_settings, read_yaml
+from deel_signal.providers.registry import (
+    ADAPTERS,
+    ProvidersConfig,
+    active_providers_config,
+    provider_status,
+    save_providers_config,
+)
+
+FIELDS = {"work_email": "Work email", "business_phone": "Business phone",
+          "linkedin_url": "LinkedIn profile"}
+settings = get_settings()
+
+
+def _forget() -> None:
+    for k in [k for k in st.session_state if str(k).startswith("p_")]:
+        del st.session_state[k]
+
+
+def _save(cfg: ProvidersConfig) -> None:
+    save_providers_config(cfg)
+    db.audit("providers_saved", "settings", f"Waterfall order {', '.join(cfg.order)}")
+    st.toast("Saved. The next discovery run uses it.", icon=":material/check:")
+
+
+def _reset() -> None:
+    settings.providers_override.unlink(missing_ok=True)
+    _forget()
+    db.audit("providers_reset", "settings", "Waterfall back to config/providers.yaml")
+    st.toast("Back to the default waterfall.", icon=":material/restart_alt:")
+
+
+st.title("Data providers")
+if settings.demo_mode:
+    st.info("Fictional `.example` domains use mock providers, so nothing is spent. Real domains "
+            "use only the providers with a key below. Set `DEMO_MODE=false` in `.env` to turn "
+            "demo mode off.", title="Demo mode is on", icon=":material/science:")
+
+status = provider_status()
+with st.container(border=True):
+    st.subheader("API keys")
+    st.caption("Keys are read from `.env` and never shown. A provider without a key is off.")
+    st.dataframe(
+        pd.DataFrame([{
+            "Provider": p.label,
+            "Status": "🟢 Connected" if p.enabled else "⚪ Off: no API key",
+            "Key in .env": p.env_var,
+            "Provides": p.role,
+            "Est. cost per call": p.cost,
+        } for p in status]),
+        hide_index=True,
+        column_config={"Est. cost per call": st.column_config.NumberColumn(
+            format="$%.2f", help="List-price estimate; set your contract rate in the adapter.")},
+        alt="Each contact data provider, whether its key is set, and its estimated cost.",
+    )
+
+saved = active_providers_config()
+defaults = ProvidersConfig.model_validate(read_yaml(settings.providers_config))
+labels = {p.name: p.label for p in status}
+with st.container(border=True):
+    st.subheader("Waterfall")
+    st.caption("Providers are tried left to right. For each person, a field stops being looked "
+               "up once its confidence reaches the threshold, so later providers are only paid "
+               "for what earlier ones couldn't find. Remove and re-add a provider to move it.")
+    order = st.multiselect("Order", list(ADAPTERS), default=saved.order, key="p_order",
+                           format_func=labels.__getitem__)
+    max_contacts = st.slider("People per account", 1, 15, saved.max_contacts,
+                             key="p_max_contacts", help="Best personas first.")
+    cols = st.columns(len(FIELDS))
+    thresholds = {
+        f: cols[i].slider(f"{label}: stop at confidence", 0.5, 1.0,
+                          saved.thresholds.get(f, 0.8), step=0.05, key=f"p_t_{f}")
+        for i, (f, label) in enumerate(FIELDS.items())
+    }
+    cfg = ProvidersConfig(order=order, max_contacts=max_contacts, thresholds=thresholds)
+    dirty = cfg != saved
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.button("Save waterfall", type="primary", icon=":material/save:", disabled=not dirty,
+                  on_click=_save, args=(cfg,))
+        st.button("Discard changes", icon=":material/undo:", disabled=not dirty,
+                  on_click=_forget)
+        st.button("Reset to defaults", icon=":material/restart_alt:",
+                  disabled=saved == defaults and not dirty, on_click=_reset)
+        if not order:
+            st.caption("With no provider in the waterfall, contacts stay empty.")
+
+jobs = db.list_jobs()
+spend: dict[str, float] = {}
+for j in jobs:
+    spend[j.domain] = spend.get(j.domain, 0.0) + j.cost_usd
+with st.container(border=True):
+    st.subheader("Spent on data")
+    st.caption(f"${sum(spend.values()):,.2f} across {len(jobs)} enrichment jobs. Mock providers "
+               "on fictional domains record what the same calls would cost.")
+    if spend:
+        names = {c.domain: c.name for c in db.list_companies()}
+        st.dataframe(
+            pd.DataFrame([{"Account": names.get(d, d), "Domain": d, "Spent": v}
+                          for d, v in sorted(spend.items(), key=lambda kv: -kv[1])]),
+            hide_index=True,
+            column_config={"Spent": st.column_config.NumberColumn(format="$%.2f")},
+            alt="Data spend per account, highest first.",
+        )

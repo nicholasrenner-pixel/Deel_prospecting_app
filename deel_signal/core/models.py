@@ -33,6 +33,7 @@ SignalType = Literal[
     "compliance_event",
 ]
 JobStatus = Literal["queued", "running", "done", "partial", "failed"]
+VerifyStatus = Literal["valid", "risky", "invalid"]
 
 
 def utcnow() -> datetime:
@@ -48,7 +49,8 @@ class FieldValue(BaseModel):
     retrieved_at: datetime
     confidence: float = Field(ge=0.0, le=1.0)
     verified: bool = False
-    verification_method: str | None = None  # "mx_check", "provider_verified", "manual"
+    verification_method: str | None = None  # "mx_check", "provider_verified", "e164", "manual"
+    status: VerifyStatus | None = None  # verification verdict for emails and phones
     label: str | None = None  # phone line type as the provider labels it: direct_dial/office/mobile
 
 
@@ -121,6 +123,8 @@ class Contact(BaseModel):
     lawful_basis: str | None = None  # legitimate-interest note for GDPR / UK GDPR contacts
     contact_score: float = 0.0
     do_not_contact: bool = False
+    # Values that lost a merge (lower confidence, other provider), kept per field for audit.
+    field_history: dict[str, list[FieldValue]] = {}
 
 
 class EnrichmentJob(BaseModel):

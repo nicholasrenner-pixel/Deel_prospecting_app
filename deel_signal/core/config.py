@@ -5,9 +5,11 @@ from __future__ import annotations
 import logging
 from functools import lru_cache
 from pathlib import Path
+from typing import Any, TypeVar
 
 import structlog
-from pydantic import SecretStr
+import yaml
+from pydantic import BaseModel, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +23,8 @@ class Settings(BaseSettings):
     db_path: Path = ROOT / "var" / "deel_signal.db"
     scoring_config: Path = ROOT / "config" / "scoring.yaml"  # defaults, committed
     scoring_override: Path = ROOT / "var" / "scoring.yaml"  # weights saved from Settings
+    providers_config: Path = ROOT / "config" / "providers.yaml"  # waterfall defaults, committed
+    providers_override: Path = ROOT / "var" / "providers.yaml"  # waterfall saved from Settings
     seed_path: Path = ROOT / "deel_signal" / "data" / "demo_seed.json"
 
     anthropic_api_key: SecretStr | None = None
@@ -45,6 +49,41 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+M = TypeVar("M", bound=BaseModel)
+
+
+def read_yaml(path: Path) -> dict[str, Any]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = _merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
+
+
+def load_layered(model: type[M], defaults: Path, override: Path) -> M:
+    """Committed defaults with the values saved from the Settings page on top. A broken override
+    file is logged and ignored, so a bad save can't take the app down."""
+    base = read_yaml(defaults)
+    if override.exists():
+        try:
+            return model.model_validate(_merge(base, read_yaml(override)))
+        except (ValidationError, yaml.YAMLError):
+            structlog.get_logger().warning("override_invalid", path=str(override))
+    return model.model_validate(base)
+
+
+def save_layer(obj: BaseModel, override: Path, defaults: Path) -> None:
+    override.parent.mkdir(parents=True, exist_ok=True)
+    override.write_text(f"# Saved from the Settings page. Delete this file to go back to the "
+                        f"defaults in config/{defaults.name}.\n"
+                        + yaml.safe_dump(obj.model_dump(mode="json"), sort_keys=False),
+                        encoding="utf-8")
 
 
 def configure_logging(level: int = logging.INFO) -> None:

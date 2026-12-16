@@ -6,6 +6,7 @@
    "name": "Lumora Pay",
    "domain": "lumorapay.example",
    "website": "https://lumorapay.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/lumorapay",
     "source": "company_website",
@@ -14,6 +15,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "GB",
@@ -61,15 +63,15 @@
     {
      "id": "ad3c2d6d-1a3d-4fa7-bc89-60a923b8c1e9",
      "type": "new_country",
-     "description": "5 hiring countries have no local office (Poland, Portugal, Brazil, ...)",
+     "description": "5 hiring countries have no local office (Poland, Brazil, Portugal, ...)",
      "evidence_url": "https://lumorapay.example/careers",
      "detected_at": "2026-12-04T12:00:00Z",
      "countries": [
       "PL",
-      "PT",
       "BR",
-      "IN",
-      "ZA"
+      "PT",
+      "ZA",
+      "IN"
      ]
     },
     {
@@ -119,6 +121,7 @@
    "name": "Quillstack",
    "domain": "quillstack.example",
    "website": "https://quillstack.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/quillstack",
     "source": "company_website",
@@ -127,6 +130,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -174,13 +178,13 @@
     {
      "id": "e037e5ed-b8db-4672-b42d-47cc00d4af59",
      "type": "new_country",
-     "description": "5 hiring countries have no local office (Germany, Philippines, Canada, ...)",
+     "description": "5 hiring countries have no local office (Germany, Canada, Philippines, ...)",
      "evidence_url": "https://quillstack.example/careers",
      "detected_at": "2026-11-27T12:00:00Z",
      "countries": [
       "DE",
-      "PH",
       "CA",
+      "PH",
       "AR",
       "KE"
      ]
@@ -232,6 +236,7 @@
    "name": "Brightfjord Games",
    "domain": "brightfjordgames.example",
    "website": "https://brightfjordgames.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/brightfjordgames",
     "source": "company_website",
@@ -240,6 +245,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "SE",
@@ -336,6 +342,7 @@
    "name": "Tidewell Health",
    "domain": "tidewellhealth.example",
    "website": "https://tidewellhealth.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/tidewellhealth",
     "source": "company_website",
@@ -344,6 +351,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -441,6 +449,7 @@
    "name": "Kestrel Ledger",
    "domain": "kestrelledger.example",
    "website": "https://kestrelledger.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/kestrelledger",
     "source": "company_website",
@@ -449,6 +458,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "SG",
@@ -545,6 +555,7 @@
    "name": "Orchard Loop",
    "domain": "orchardloop.example",
    "website": "https://orchardloop.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/orchardloop",
     "source": "company_website",
@@ -553,6 +564,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "NL",
@@ -599,15 +611,15 @@
     {
      "id": "05000bc6-b20d-4b6e-b231-1f1795863a76",
      "type": "new_country",
-     "description": "5 hiring countries have no local office (Germany, Spain, Portugal, ...)",
+     "description": "5 hiring countries have no local office (Germany, Spain, Greece, ...)",
      "evidence_url": "https://orchardloop.example/careers",
      "detected_at": "2026-11-17T12:00:00Z",
      "countries": [
       "DE",
       "ES",
+      "GR",
       "PT",
-      "RO",
-      "GR"
+      "RO"
      ]
     },
     {
@@ -649,6 +661,7 @@
    "name": "Vantapay",
    "domain": "vantapay.example",
    "website": "https://vantapay.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/vantapay",
     "source": "company_website",
@@ -657,6 +670,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "BR",
@@ -704,14 +718,14 @@
     {
      "id": "a092f52a-d4a0-47a7-b0cc-1b3b9793b9b4",
      "type": "new_country",
-     "description": "4 hiring countries have no local office (Colombia, Argentina, United States, ...)",
+     "description": "4 hiring countries have no local office (Argentina, Colombia, Spain, ...)",
      "evidence_url": "https://vantapay.example/careers",
      "detected_at": "2026-12-09T12:00:00Z",
      "countries": [
-      "CO",
       "AR",
-      "US",
-      "ES"
+      "CO",
+      "ES",
+      "US"
      ]
     },
     {
@@ -745,6 +759,7 @@
    "name": "Cobaltline AI",
    "domain": "cobaltlineai.example",
    "website": "https://cobaltlineai.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/cobaltlineai",
     "source": "company_website",
@@ -753,6 +768,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "CA",
@@ -800,14 +816,14 @@
     {
      "id": "17d2582e-046a-4df5-8afd-a61372bb912d",
      "type": "new_country",
-     "description": "5 hiring countries have no local office (India, United States, United Kingdom, ...)",
+     "description": "5 hiring countries have no local office (India, United States, Pakistan, ...)",
      "evidence_url": "https://cobaltlineai.example/careers",
      "detected_at": "2026-11-26T12:00:00Z",
      "countries": [
       "IN",
       "US",
-      "GB",
       "PK",
+      "GB",
       "NG"
      ]
     },
@@ -858,6 +874,7 @@
    "name": "Fernhollow Commerce",
    "domain": "fernhollowcommerce.example",
    "website": "https://fernhollowcommerce.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/fernhollowcommerce",
     "source": "company_website",
@@ -866,6 +883,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "GB",
@@ -924,6 +942,7 @@
    "name": "Saltmarsh Analytics",
    "domain": "saltmarshanalytics.example",
    "website": "https://saltmarshanalytics.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/saltmarshanalytics",
     "source": "company_website",
@@ -932,6 +951,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "DE",
@@ -1000,6 +1020,7 @@
    "name": "Pinecrest Robotics",
    "domain": "pinecrestrobotics.example",
    "website": "https://pinecrestrobotics.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/pinecrestrobotics",
     "source": "company_website",
@@ -1008,6 +1029,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -1083,6 +1105,7 @@
    "name": "Halcyon Learn",
    "domain": "halcyonlearn.example",
    "website": "https://halcyonlearn.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/halcyonlearn",
     "source": "company_website",
@@ -1091,6 +1114,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "AU",
@@ -1165,6 +1189,7 @@
    "name": "Marigold Studio",
    "domain": "marigoldstudio.example",
    "website": "https://marigoldstudio.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/marigoldstudio",
     "source": "company_website",
@@ -1173,6 +1198,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "IL",
@@ -1213,12 +1239,12 @@
     {
      "id": "7d824264-1ba3-42e7-afa4-15e56d204496",
      "type": "new_country",
-     "description": "2 hiring countries have no local office (United States, Poland)",
+     "description": "2 hiring countries have no local office (Poland, United States)",
      "evidence_url": "https://marigoldstudio.example/careers",
      "detected_at": "2026-11-29T12:00:00Z",
      "countries": [
-      "US",
-      "PL"
+      "PL",
+      "US"
      ]
     },
     {
@@ -1244,6 +1270,7 @@
    "name": "Ironbark Security",
    "domain": "ironbarksecurity.example",
    "website": "https://ironbarksecurity.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/ironbarksecurity",
     "source": "company_website",
@@ -1252,6 +1279,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -1321,6 +1349,7 @@
    "name": "Copperleaf Foods",
    "domain": "copperleaffoods.example",
    "website": "https://copperleaffoods.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/copperleaffoods",
     "source": "company_website",
@@ -1329,6 +1358,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -1368,12 +1398,12 @@
     {
      "id": "3e49fd09-1b19-48b8-9830-20816fcc57dd",
      "type": "new_country",
-     "description": "2 hiring countries have no local office (Mexico, Canada)",
+     "description": "2 hiring countries have no local office (Canada, Mexico)",
      "evidence_url": "https://copperleaffoods.example/careers",
      "detected_at": "2026-12-09T12:00:00Z",
      "countries": [
-      "MX",
-      "CA"
+      "CA",
+      "MX"
      ]
     },
     {
@@ -1391,6 +1421,7 @@
    "name": "Glasswing Bio",
    "domain": "glasswingbio.example",
    "website": "https://glasswingbio.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/glasswingbio",
     "source": "company_website",
@@ -1399,6 +1430,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "CH",
@@ -1442,12 +1474,12 @@
     {
      "id": "e806133c-f6e3-4356-a814-9562da003f16",
      "type": "new_country",
-     "description": "2 hiring countries have no local office (United States, United Kingdom)",
+     "description": "2 hiring countries have no local office (United Kingdom, United States)",
      "evidence_url": "https://glasswingbio.example/careers",
      "detected_at": "2026-11-18T12:00:00Z",
      "countries": [
-      "US",
-      "GB"
+      "GB",
+      "US"
      ]
     },
     {
@@ -1465,6 +1497,7 @@
    "name": "Driftwood Media",
    "domain": "driftwoodmedia.example",
    "website": "https://driftwoodmedia.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/driftwoodmedia",
     "source": "company_website",
@@ -1473,6 +1506,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "ES",
@@ -1515,12 +1549,12 @@
     {
      "id": "1578d709-48f9-43d0-9fea-e1e0d9e604b3",
      "type": "new_country",
-     "description": "3 hiring countries have no local office (Portugal, Mexico, Argentina)",
+     "description": "3 hiring countries have no local office (Mexico, Portugal, Argentina)",
      "evidence_url": "https://driftwoodmedia.example/careers",
      "detected_at": "2026-11-25T12:00:00Z",
      "countries": [
-      "PT",
       "MX",
+      "PT",
       "AR"
      ]
     },
@@ -1547,6 +1581,7 @@
    "name": "Wrenfield Climate",
    "domain": "wrenfieldclimate.example",
    "website": "https://wrenfieldclimate.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/wrenfieldclimate",
     "source": "company_website",
@@ -1555,6 +1590,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "DK",
@@ -1633,6 +1669,7 @@
    "name": "Stonegate Manufacturing",
    "domain": "stonegatemanufacturing.example",
    "website": "https://stonegatemanufacturing.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/stonegatemanufacturing",
     "source": "company_website",
@@ -1641,6 +1678,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -1670,6 +1708,7 @@
    "name": "Bramblewood Bakery Co",
    "domain": "bramblewoodbakeryco.example",
    "website": "https://bramblewoodbakeryco.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/bramblewoodbakeryco",
     "source": "company_website",
@@ -1678,6 +1717,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "GB",
@@ -1706,6 +1746,7 @@
    "name": "Redfern Legal",
    "domain": "redfernlegal.example",
    "website": "https://redfernlegal.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/redfernlegal",
     "source": "company_website",
@@ -1714,6 +1755,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "AU",
@@ -1742,6 +1784,7 @@
    "name": "Larkspur Dental Group",
    "domain": "larkspurdentalgroup.example",
    "website": "https://larkspurdentalgroup.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/larkspurdentalgroup",
     "source": "company_website",
@@ -1750,6 +1793,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -1778,6 +1822,7 @@
    "name": "Ashgrove Property",
    "domain": "ashgroveproperty.example",
    "website": "https://ashgroveproperty.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/ashgroveproperty",
     "source": "company_website",
@@ -1786,6 +1831,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "CA",
@@ -1814,6 +1860,7 @@
    "name": "Moonrise Hostels",
    "domain": "moonrisehostels.example",
    "website": "https://moonrisehostels.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/moonrisehostels",
     "source": "company_website",
@@ -1822,6 +1869,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "PT",
@@ -1864,6 +1912,7 @@
    "name": "Thistle & Pine Interiors",
    "domain": "thistlepineinteriors.example",
    "website": "https://thistlepineinteriors.example/",
+   "logo_url": null,
    "linkedin_company_url": {
     "value": "https://linkedin.example/company/thistlepineinteriors",
     "source": "company_website",
@@ -1872,6 +1921,7 @@
     "confidence": 0.95,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "hq_country": "US",
@@ -1911,7 +1961,8 @@
     "retrieved_at": "2026-11-17T12:00:00Z",
     "confidence": 0.66,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -1923,13 +1974,15 @@
     "confidence": 0.77,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "efc89849-b3aa-4efe-8458-a885ab9099a4",
@@ -1946,6 +1999,7 @@
     "confidence": 0.88,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -1955,7 +2009,8 @@
     "retrieved_at": "2026-12-13T12:00:00Z",
     "confidence": 0.79,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "e164_unassigned_range",
+    "status": "risky",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -1966,13 +2021,15 @@
     "confidence": 0.79,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "ce177b4e-0837-48a3-9261-a7ab3aa2e4f9",
@@ -1988,7 +2045,8 @@
     "retrieved_at": "2026-11-27T12:00:00Z",
     "confidence": 0.62,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -1998,7 +2056,8 @@
     "retrieved_at": "2026-11-27T12:00:00Z",
     "confidence": 0.67,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "e164_unassigned_range",
+    "status": "risky",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -2009,13 +2068,15 @@
     "confidence": 0.89,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "43cf2fde-2493-4b83-b577-50a9a491f0b2",
@@ -2032,7 +2093,8 @@
     "retrieved_at": "2026-12-08T12:00:00Z",
     "confidence": 0.75,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "e164_unassigned_range",
+    "status": "risky",
     "label": "mobile"
    },
    "linkedin_url": null,
@@ -2040,7 +2102,8 @@
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "ff01cf99-988c-44c9-a1b1-cd2262801c45",
@@ -2056,7 +2119,8 @@
     "retrieved_at": "2026-11-16T12:00:00Z",
     "confidence": 0.71,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -2065,8 +2129,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-16T12:00:00Z",
     "confidence": 0.63,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -2077,13 +2142,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "c1590f53-8a0f-4efb-adcd-465e36386821",
@@ -2100,6 +2167,7 @@
     "confidence": 0.9,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2111,13 +2179,15 @@
     "confidence": 0.81,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "96a402f2-3ae8-4c93-8dcd-cd03969b6662",
@@ -2136,13 +2206,15 @@
     "confidence": 0.78,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "ceb81f9d-7914-4120-88dc-d19f3e351128",
@@ -2158,7 +2230,8 @@
     "retrieved_at": "2026-12-07T12:00:00Z",
     "confidence": 0.56,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -2167,8 +2240,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-07T12:00:00Z",
     "confidence": 0.75,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -2179,13 +2253,15 @@
     "confidence": 0.84,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "23e2fcb4-72d8-467d-894a-05e430b187ef",
@@ -2201,7 +2277,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.73,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -2210,8 +2287,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.82,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -2222,13 +2300,15 @@
     "confidence": 0.76,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "680ac07a-2a93-4d62-bc83-5dc0d9441fa5",
@@ -2244,7 +2324,8 @@
     "retrieved_at": "2026-12-07T12:00:00Z",
     "confidence": 0.58,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2253,7 +2334,8 @@
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "a53f8a28-abf3-43fc-a181-3d25655238a6",
@@ -2269,7 +2351,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.77,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2281,13 +2364,15 @@
     "confidence": 0.76,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "3e896c64-e117-4ac3-919c-4ea3e1805081",
@@ -2304,6 +2389,7 @@
     "confidence": 0.98,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2315,13 +2401,15 @@
     "confidence": 0.93,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "2260e70f-e0cc-4dc5-b05d-b76e1a84a51a",
@@ -2337,7 +2425,8 @@
     "retrieved_at": "2026-11-18T12:00:00Z",
     "confidence": 0.68,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2349,13 +2438,15 @@
     "confidence": 0.93,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "e87d1c78-e7c4-41c7-8049-7b717d106c60",
@@ -2371,7 +2462,8 @@
     "retrieved_at": "2026-12-06T12:00:00Z",
     "confidence": 0.64,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2383,13 +2475,15 @@
     "confidence": 0.77,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "3f87e362-cf8d-446a-bc2c-bb0ddd334cc7",
@@ -2405,8 +2499,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-15T12:00:00Z",
     "confidence": 0.82,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -2417,13 +2512,15 @@
     "confidence": 0.9,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "3170f437-a8f7-4f5a-860e-df5b39118497",
@@ -2439,7 +2536,8 @@
     "retrieved_at": "2026-11-17T12:00:00Z",
     "confidence": 0.75,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2448,7 +2546,8 @@
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "1bc044fc-09cb-4942-83f5-9a85fbc9f87a",
@@ -2465,6 +2564,7 @@
     "confidence": 0.83,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2476,13 +2576,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "bcae8081-bdf0-40aa-b0b5-156bb82c9074",
@@ -2498,7 +2600,8 @@
     "retrieved_at": "2026-12-01T12:00:00Z",
     "confidence": 0.77,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -2507,8 +2610,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-01T12:00:00Z",
     "confidence": 0.73,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -2519,13 +2623,15 @@
     "confidence": 0.83,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "688c7015-aab9-4e49-8f2d-479681d2c7de",
@@ -2541,8 +2647,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-12T12:00:00Z",
     "confidence": 0.64,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": null,
@@ -2550,7 +2657,8 @@
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "e2add909-c521-4f2d-9c45-d539c03f3538",
@@ -2567,6 +2675,7 @@
     "confidence": 0.8,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2578,13 +2687,15 @@
     "confidence": 0.7,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SG",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "aae65fc1-76f2-4bfe-8d29-a36f222282e1",
@@ -2601,6 +2712,7 @@
     "confidence": 0.85,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2612,13 +2724,15 @@
     "confidence": 0.73,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SG",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "c074718e-425a-409f-b337-c59979844388",
@@ -2635,6 +2749,7 @@
     "confidence": 0.93,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2646,13 +2761,15 @@
     "confidence": 0.89,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SG",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "b1a6b1f1-620e-49d3-bb33-f3d8269cd696",
@@ -2668,7 +2785,8 @@
     "retrieved_at": "2026-11-24T12:00:00Z",
     "confidence": 0.74,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2680,13 +2798,15 @@
     "confidence": 0.72,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "SG",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "dde9f863-22bd-4388-adb9-9102a48b3dbe",
@@ -2702,7 +2822,8 @@
     "retrieved_at": "2026-11-18T12:00:00Z",
     "confidence": 0.6,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2714,13 +2835,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "NL",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "d4f8fd72-f382-4cfd-8083-b73a473bd358",
@@ -2736,7 +2859,8 @@
     "retrieved_at": "2026-12-02T12:00:00Z",
     "confidence": 0.75,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2745,7 +2869,8 @@
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "33094d35-3f4d-4561-b319-c12507f194f9",
@@ -2761,7 +2886,8 @@
     "retrieved_at": "2026-12-14T12:00:00Z",
     "confidence": 0.57,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2773,13 +2899,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "NL",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "1d5206ab-b7e6-427c-bf78-0e3ff6b751f7",
@@ -2795,7 +2923,8 @@
     "retrieved_at": "2026-12-10T12:00:00Z",
     "confidence": 0.6,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2807,13 +2936,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "NL",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "6f7c15ea-272a-4d8e-b512-2df875b17a55",
@@ -2829,7 +2960,8 @@
    "region_rule": "LGPD",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "4767d76c-162f-4a24-af43-613cd4aac9a3",
@@ -2846,6 +2978,7 @@
     "confidence": 0.86,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -2854,7 +2987,8 @@
    "region_rule": "LGPD",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "5ad5cf06-364d-4c87-bcd0-129d2e8d0e87",
@@ -2870,7 +3004,8 @@
     "retrieved_at": "2026-11-26T12:00:00Z",
     "confidence": 0.71,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2879,7 +3014,8 @@
    "region_rule": "LGPD",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "c0b6fce2-de53-490a-a34b-6cf62053da42",
@@ -2895,7 +3031,8 @@
     "retrieved_at": "2026-12-11T12:00:00Z",
     "confidence": 0.68,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -2904,8 +3041,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-11T12:00:00Z",
     "confidence": 0.64,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -2916,13 +3054,15 @@
     "confidence": 0.87,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "90164161-cfa7-41cd-a631-d00b26d794d3",
@@ -2938,7 +3078,8 @@
     "retrieved_at": "2026-11-29T12:00:00Z",
     "confidence": 0.7,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -2950,13 +3091,15 @@
     "confidence": 0.87,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "9191b363-4e2d-4645-adc7-cac7fd72b050",
@@ -2972,7 +3115,8 @@
     "retrieved_at": "2026-12-11T12:00:00Z",
     "confidence": 0.73,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -2981,8 +3125,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-11T12:00:00Z",
     "confidence": 0.73,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": null,
@@ -2990,7 +3135,8 @@
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "48603b32-b4fb-4eb9-89c1-3de73b4206c5",
@@ -3007,6 +3153,7 @@
     "confidence": 0.83,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -3015,8 +3162,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-24T12:00:00Z",
     "confidence": 0.72,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -3027,13 +3175,15 @@
     "confidence": 0.77,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "bfbbb17f-9854-4e4e-8ebf-a5c3cae9b4a7",
@@ -3049,7 +3199,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.66,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -3058,8 +3209,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.87,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -3070,13 +3222,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "52c21221-409d-4602-9084-3242168b1625",
@@ -3092,7 +3246,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.62,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3104,13 +3259,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "49bc473f-ed7b-4656-a18a-15368c99a894",
@@ -3126,7 +3283,8 @@
     "retrieved_at": "2026-12-01T12:00:00Z",
     "confidence": 0.77,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3138,13 +3296,15 @@
     "confidence": 0.75,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "IE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "a5d04d53-1e12-42e3-b272-92b6762172ed",
@@ -3161,7 +3321,8 @@
     "retrieved_at": "2026-12-14T12:00:00Z",
     "confidence": 0.77,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "e164_unassigned_range",
+    "status": "risky",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -3172,13 +3333,15 @@
     "confidence": 0.93,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "dabac50d-ca3d-4859-85ce-099c46b82659",
@@ -3194,7 +3357,8 @@
     "retrieved_at": "2026-11-28T12:00:00Z",
     "confidence": 0.73,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -3203,8 +3367,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-28T12:00:00Z",
     "confidence": 0.66,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -3215,13 +3380,15 @@
     "confidence": 0.92,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "78308930-1327-41bc-a784-378ff84f16b3",
@@ -3237,7 +3404,8 @@
     "retrieved_at": "2026-11-17T12:00:00Z",
     "confidence": 0.59,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3249,13 +3417,15 @@
     "confidence": 0.92,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "a075e927-5110-4492-b442-7e0b61484bb3",
@@ -3272,6 +3442,7 @@
     "confidence": 0.83,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -3280,7 +3451,8 @@
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "7194eae2-19ba-47ae-9f61-5a5cb4323070",
@@ -3297,6 +3469,7 @@
     "confidence": 0.82,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -3308,13 +3481,15 @@
     "confidence": 0.89,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "2cd1586a-2b84-4c67-ae18-3554cae28e66",
@@ -3330,7 +3505,8 @@
     "retrieved_at": "2026-12-13T12:00:00Z",
     "confidence": 0.57,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3342,13 +3518,15 @@
     "confidence": 0.84,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "771ad655-cdfc-4ee0-a61e-de900267deb3",
@@ -3367,13 +3545,15 @@
     "confidence": 0.76,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "ffd6f232-32ff-4294-8d57-d880d865d69a",
@@ -3392,13 +3572,15 @@
     "confidence": 0.76,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "2a1f955a-d499-4a99-85c4-5a3ee9da484a",
@@ -3415,6 +3597,7 @@
     "confidence": 0.87,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -3426,13 +3609,15 @@
     "confidence": 0.83,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "171e16cc-5da3-4f1b-8eac-0a33cdf974a7",
@@ -3449,6 +3634,7 @@
     "confidence": 0.9,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -3460,13 +3646,15 @@
     "confidence": 0.94,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "102efde5-a5cc-4bf7-b8ab-854c9c2e58de",
@@ -3482,7 +3670,8 @@
     "retrieved_at": "2026-11-27T12:00:00Z",
     "confidence": 0.71,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -3491,8 +3680,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-27T12:00:00Z",
     "confidence": 0.67,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -3503,13 +3693,15 @@
     "confidence": 0.78,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "203c8c25-fd23-4def-be5a-87e35560db22",
@@ -3525,8 +3717,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-08T12:00:00Z",
     "confidence": 0.79,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -3537,13 +3730,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "AU",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "8a4b8f7c-2147-4a15-bcce-96f6250a4578",
@@ -3559,7 +3754,8 @@
     "retrieved_at": "2026-11-18T12:00:00Z",
     "confidence": 0.64,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3571,13 +3767,15 @@
     "confidence": 0.91,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "AU",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "79eb4168-1045-46e5-bee3-eb791d181ee9",
@@ -3593,7 +3791,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.61,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -3602,8 +3801,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.65,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -3614,13 +3814,15 @@
     "confidence": 0.81,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "AU",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "6a7e4c36-6613-4e69-b418-8109d3d1bf0f",
@@ -3637,6 +3839,7 @@
     "confidence": 0.93,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -3648,13 +3851,15 @@
     "confidence": 0.8,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "IL",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "15da705c-d4ef-40aa-975a-81ec112fa612",
@@ -3670,7 +3875,8 @@
     "retrieved_at": "2026-12-04T12:00:00Z",
     "confidence": 0.71,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3679,7 +3885,8 @@
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "de3b496f-6c45-46f6-8012-a0fff0ede303",
@@ -3695,7 +3902,8 @@
     "retrieved_at": "2026-11-19T12:00:00Z",
     "confidence": 0.58,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3707,13 +3915,15 @@
     "confidence": 0.92,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "IL",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "5e187b24-8e67-4a01-986a-646059a1120e",
@@ -3729,7 +3939,8 @@
     "retrieved_at": "2026-11-25T12:00:00Z",
     "confidence": 0.59,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -3741,13 +3952,15 @@
     "confidence": 0.91,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "IL",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "6a07f213-7129-4ec7-9b69-554d7c54535f",
@@ -3764,6 +3977,7 @@
     "confidence": 0.86,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -3775,13 +3989,15 @@
     "confidence": 0.87,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "4169b9fc-c3a0-4c6f-a321-d1e1c47104c0",
@@ -3798,6 +4014,7 @@
     "confidence": 0.84,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -3806,8 +4023,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-01T12:00:00Z",
     "confidence": 0.72,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -3818,13 +4036,15 @@
     "confidence": 0.94,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "04cc3ede-6fac-4673-8ad4-5230bdf66ba5",
@@ -3840,7 +4060,8 @@
     "retrieved_at": "2026-11-29T12:00:00Z",
     "confidence": 0.63,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -3849,8 +4070,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-29T12:00:00Z",
     "confidence": 0.85,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -3861,13 +4083,15 @@
     "confidence": 0.8,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "a0c14035-c5d9-4f51-b387-e1bd2d5972c6",
@@ -3884,6 +4108,7 @@
     "confidence": 0.9,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -3892,8 +4117,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-03T12:00:00Z",
     "confidence": 0.65,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -3904,13 +4130,15 @@
     "confidence": 0.86,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "4f76e388-12fe-48bf-81e0-d4895a18e2a3",
@@ -3926,8 +4154,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-17T12:00:00Z",
     "confidence": 0.73,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -3938,13 +4167,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "524f93ff-3030-4633-a6de-d1d8925817b7",
@@ -3960,7 +4191,8 @@
     "retrieved_at": "2026-12-03T12:00:00Z",
     "confidence": 0.58,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -3969,8 +4201,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-03T12:00:00Z",
     "confidence": 0.77,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -3981,13 +4214,15 @@
     "confidence": 0.93,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "28a39779-9c1c-4517-85d2-d0a686295b5d",
@@ -4004,6 +4239,7 @@
     "confidence": 0.94,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4012,8 +4248,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-30T12:00:00Z",
     "confidence": 0.81,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": null,
@@ -4021,7 +4258,8 @@
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "f37fd50d-2e25-45ee-8f11-d8dc5cd33369",
@@ -4038,6 +4276,7 @@
     "confidence": 0.96,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4049,13 +4288,15 @@
     "confidence": 0.79,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CH",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "d5ca69ab-8a2e-4a93-8558-0bb281f7f3fb",
@@ -4074,13 +4315,15 @@
     "confidence": 0.9,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CH",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "700b5d5f-b89f-42f3-aa60-c652e7147668",
@@ -4096,7 +4339,8 @@
     "retrieved_at": "2026-11-16T12:00:00Z",
     "confidence": 0.61,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -4108,13 +4352,15 @@
     "confidence": 0.86,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CH",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "5e2ad32d-31ab-4b56-95c9-fdc7e76adca9",
@@ -4131,6 +4377,7 @@
     "confidence": 0.87,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4142,13 +4389,15 @@
     "confidence": 0.9,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DE",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "d46b415d-eada-49a3-8970-ed9a09ce3cfb",
@@ -4164,7 +4413,8 @@
     "retrieved_at": "2026-12-12T12:00:00Z",
     "confidence": 0.56,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -4176,13 +4426,15 @@
     "confidence": 0.74,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "ES",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "49c10669-c6b3-4fe6-9c76-bdf66c5a6c93",
@@ -4199,6 +4451,7 @@
     "confidence": 0.94,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4210,13 +4463,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "ES",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "0b599562-2227-419f-951f-f086c1b5b5ca",
@@ -4233,6 +4488,7 @@
     "confidence": 0.89,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4244,13 +4500,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DK",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "339b77a8-4b1f-4d7b-8977-c513752a7d25",
@@ -4266,7 +4524,8 @@
     "retrieved_at": "2026-11-18T12:00:00Z",
     "confidence": 0.75,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -4278,13 +4537,15 @@
     "confidence": 0.89,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DK",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "493e904d-30ec-4796-a59b-457fc0d7ac73",
@@ -4303,13 +4564,15 @@
     "confidence": 0.76,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "DK",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "59fefbbc-71a3-4ad2-b094-6d2a2aa93b43",
@@ -4325,8 +4588,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-25T12:00:00Z",
     "confidence": 0.62,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -4337,13 +4601,15 @@
     "confidence": 0.88,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "702c1821-c804-4fb7-ad97-3b679b89e5cb",
@@ -4360,6 +4626,7 @@
     "confidence": 0.89,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4368,8 +4635,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-06T12:00:00Z",
     "confidence": 0.84,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -4380,13 +4648,15 @@
     "confidence": 0.74,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "a6499cdc-507b-4072-a5e5-8f345df06e8c",
@@ -4402,7 +4672,8 @@
     "retrieved_at": "2026-11-20T12:00:00Z",
     "confidence": 0.71,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -4414,13 +4685,15 @@
     "confidence": 0.73,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "5c8ac066-cb2f-4fa3-ac91-3a7ca3404f08",
@@ -4437,6 +4710,7 @@
     "confidence": 0.98,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4445,8 +4719,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-16T12:00:00Z",
     "confidence": 0.69,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -4457,13 +4732,15 @@
     "confidence": 0.93,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "7a89cbeb-b807-478a-b788-f5d1ffe575f6",
@@ -4480,6 +4757,7 @@
     "confidence": 0.89,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4488,8 +4766,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-19T12:00:00Z",
     "confidence": 0.89,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -4500,13 +4779,15 @@
     "confidence": 0.78,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "GB",
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "96792482-a3c9-48e4-8d22-38e6c7bf4fbc",
@@ -4522,8 +4803,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-10T12:00:00Z",
     "confidence": 0.7,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": null,
@@ -4531,7 +4813,8 @@
    "region_rule": "UK_GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "e6e987ca-b87b-4384-9fdd-de2ea8a2b7ad",
@@ -4548,6 +4831,7 @@
     "confidence": 0.96,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4556,8 +4840,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-06T12:00:00Z",
     "confidence": 0.76,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -4568,13 +4853,15 @@
     "confidence": 0.74,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "AU",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "4a27ebf2-8baa-4744-a08d-d21be3954cb1",
@@ -4591,6 +4878,7 @@
     "confidence": 0.83,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4602,13 +4890,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "AU",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "dc8a4922-5005-480f-a4c7-78a59b4e164b",
@@ -4625,6 +4915,7 @@
     "confidence": 0.84,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4633,8 +4924,9 @@
     "source_url": null,
     "retrieved_at": "2026-12-07T12:00:00Z",
     "confidence": 0.65,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "mobile"
    },
    "linkedin_url": {
@@ -4645,13 +4937,15 @@
     "confidence": 0.75,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "AU",
    "region_rule": "other",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "0c74dc0f-5a57-4539-9556-0a2d3713b466",
@@ -4667,8 +4961,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-29T12:00:00Z",
     "confidence": 0.63,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -4679,13 +4974,15 @@
     "confidence": 0.94,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "8da00495-5cce-4ba9-b1d4-ee098fd33afc",
@@ -4702,6 +4999,7 @@
     "confidence": 0.91,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4713,13 +5011,15 @@
     "confidence": 0.71,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "66c14dca-8255-4a61-9a3b-031932f57510",
@@ -4736,6 +5036,7 @@
     "confidence": 0.9,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -4744,8 +5045,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-20T12:00:00Z",
     "confidence": 0.9,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -4756,13 +5058,15 @@
     "confidence": 0.89,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "9561c813-0d25-4caa-b8ad-ad873a4045dd",
@@ -4778,7 +5082,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.73,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -4787,8 +5092,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.68,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -4799,13 +5105,15 @@
     "confidence": 0.84,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "df70fb2a-78bb-42a5-aba7-42d29c89d374",
@@ -4821,7 +5129,8 @@
     "retrieved_at": "2026-11-18T12:00:00Z",
     "confidence": 0.56,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -4830,8 +5139,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-18T12:00:00Z",
     "confidence": 0.65,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": {
@@ -4842,13 +5152,15 @@
     "confidence": 0.83,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "ae455cc6-b88e-430f-9e1e-994ac5a11f5c",
@@ -4864,7 +5176,8 @@
     "retrieved_at": "2026-11-28T12:00:00Z",
     "confidence": 0.69,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -4876,13 +5189,15 @@
     "confidence": 0.79,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "CA",
    "region_rule": "CASL",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "3e11bafe-3d41-46fe-963a-8617bdab07e7",
@@ -4898,7 +5213,8 @@
     "retrieved_at": "2026-11-21T12:00:00Z",
     "confidence": 0.64,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -4910,13 +5226,15 @@
     "confidence": 0.73,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "PT",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "682b163a-286e-4390-add9-7a1afa585b27",
@@ -4933,6 +5251,7 @@
     "confidence": 0.86,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4944,13 +5263,15 @@
     "confidence": 0.94,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "PT",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "b91e3d6e-bd1a-4f4b-88ff-bd403b72c86d",
@@ -4967,6 +5288,7 @@
     "confidence": 0.96,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -4978,13 +5300,15 @@
     "confidence": 0.86,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "PT",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "4a1a81f5-ed10-4004-9f4e-713ef64e3dfc",
@@ -5000,7 +5324,8 @@
     "retrieved_at": "2026-12-01T12:00:00Z",
     "confidence": 0.63,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": null,
@@ -5012,13 +5337,15 @@
     "confidence": 0.93,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "PT",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "811414f8-d9df-4d0e-a25a-ed6cf0458043",
@@ -5035,6 +5362,7 @@
     "confidence": 0.95,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": null,
@@ -5046,13 +5374,15 @@
     "confidence": 0.82,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "PT",
    "region_rule": "GDPR",
    "lawful_basis": "Legitimate interest (GDPR Art. 6(1)(f)): B2B outreach to a role-relevant business contact, using business contact data only. Opt-out honoured via the suppression list.",
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "a757cb10-42f5-45b9-82ed-73ce92a81713",
@@ -5069,6 +5399,7 @@
     "confidence": 0.97,
     "verified": true,
     "verification_method": "provider_verified",
+    "status": "valid",
     "label": null
    },
    "business_phone": {
@@ -5077,8 +5408,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.67,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "office"
    },
    "linkedin_url": {
@@ -5089,13 +5421,15 @@
     "confidence": 0.85,
     "verified": false,
     "verification_method": null,
+    "status": null,
     "label": null
    },
    "location_country": "US",
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   },
   {
    "id": "3818cfd3-3889-436a-9d58-17e85e175b66",
@@ -5111,7 +5445,8 @@
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.68,
     "verified": false,
-    "verification_method": null,
+    "verification_method": "provider_verified",
+    "status": "risky",
     "label": null
    },
    "business_phone": {
@@ -5120,8 +5455,9 @@
     "source_url": null,
     "retrieved_at": "2026-11-23T12:00:00Z",
     "confidence": 0.79,
-    "verified": false,
-    "verification_method": null,
+    "verified": true,
+    "verification_method": "e164_country_match",
+    "status": "valid",
     "label": "direct_dial"
    },
    "linkedin_url": null,
@@ -5129,7 +5465,8 @@
    "region_rule": "CCPA",
    "lawful_basis": null,
    "contact_score": 0.0,
-   "do_not_contact": false
+   "do_not_contact": false,
+   "field_history": {}
   }
  ],
  "jobs": [

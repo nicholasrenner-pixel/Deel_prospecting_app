@@ -6,8 +6,8 @@ from deel_signal.core.config import get_settings
 
 st.set_page_config(page_title="Deel Signal", page_icon=":material/insights:", layout="wide")
 
-page = st.navigation(
-    [
+page = st.navigation({
+    "Prospecting": [
         st.Page(
             "app_pages/home.py",
             title="Pipeline",
@@ -29,13 +29,27 @@ page = st.navigation(
             help="One account's score and why, every signal with its source, and where they hire.",
         ),
         st.Page(
+            "app_pages/contacts.py",
+            title="Contacts",
+            icon=":material/contacts:",
+            help="Who to call, with every field's source, confidence and verification.",
+        ),
+    ],
+    "Settings": [
+        st.Page(
             "app_pages/settings.py",
             title="Scoring settings",
             icon=":material/tune:",
             help="Tune the scoring weights and watch the ranking move before you save.",
         ),
-    ]
-)
+        st.Page(
+            "app_pages/providers.py",
+            title="Data providers",
+            icon=":material/hub:",
+            help="API key status, the contact waterfall order, and spend on data.",
+        ),
+    ],
+})
 
 with st.sidebar:
     st.markdown("**Deel Signal**")

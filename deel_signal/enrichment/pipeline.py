@@ -1,5 +1,5 @@
-"""Runs each domain through the collectors, then scores it. Providers and verification join in
-Phase 4.
+"""Runs each domain through the collectors, the contact-provider waterfall and verification,
+then scores the account and its contacts.
 
 Each stage's status is saved as it finishes, so a crashed or interrupted run leaves a readable job
 record. Re-running a domain is idempotent: it updates the same Company and merges signals.
@@ -21,16 +21,23 @@ from deel_signal.collectors.news import NewsCollector
 from deel_signal.collectors.techstack import TechStackCollector
 from deel_signal.collectors.website import WebsiteCollector
 from deel_signal.core import db
+from deel_signal.core.compliance import lawful_basis, region_rule
 from deel_signal.core.config import Settings, get_settings
+from deel_signal.core.dedupe import is_demo_domain, merge_fields, same_person
 from deel_signal.core.http import Http
-from deel_signal.core.models import Company, EnrichmentJob, Signal, utcnow
-from deel_signal.core.scoring import active_config, apply_score
+from deel_signal.core.models import Company, Contact, EnrichmentJob, Signal, utcnow
+from deel_signal.core.scoring import ScoringConfig, active_config, apply_score, contact_score
+from deel_signal.enrichment.email_verify import verify_email
+from deel_signal.enrichment.personas import classify_persona, seniority_of
+from deel_signal.enrichment.phone_normalize import normalize_phone
+from deel_signal.enrichment.waterfall import run_waterfall
+from deel_signal.providers.base import EmailVerifier, ProviderError, RawContact
+from deel_signal.providers.registry import active_providers_config, providers_for
 from deel_signal.seed import load_seed
 
 log = structlog.get_logger()
 UpdateFn = Callable[[str, str, str], None]  # (domain, stage, status)
-SCORE = "score"
-DEMO_TLDS = (".example", ".test")
+PROVIDERS, VERIFY, SCORE = "providers", "verify", "score"
 # Events stay true once they happened; state signals (hiring footprint, stack) are replaced.
 EVENT_SIGNALS = {"funding", "hr_leader_hired", "compliance_event", "headcount_growth"}
 
@@ -42,7 +49,7 @@ def default_collectors(settings: Settings) -> list[Collector]:
 
 
 def stage_names(collectors: list[Collector]) -> list[str]:
-    return [c.name for c in collectors] + [SCORE]
+    return [c.name for c in collectors] + [PROVIDERS, VERIFY, SCORE]
 
 
 class DiscoveryResult(BaseModel):
@@ -50,10 +57,6 @@ class DiscoveryResult(BaseModel):
     job: EnrichmentJob
     company: Company | None = None
     notes: list[str] = []
-
-
-def is_demo_domain(domain: str) -> bool:
-    return domain.endswith(DEMO_TLDS)
 
 
 def check_crawler_contact(settings: Settings, domains: list[str]) -> None:
@@ -98,37 +101,127 @@ async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
 
     with structlog.contextvars.bound_contextvars(request_id=str(job.id), domain=domain):
         db.save_job(job)
-        if is_demo_domain(domain):
-            return await _replay(domain, job, stages, mark)
-
         f = Findings(domain=domain, website=f"https://{domain}/")
-        for c in collectors:
-            mark(c.name, "running")
-            try:
-                await c.collect(f, http)
-                mark(c.name, "done")
-            except (CollectorError, httpx.HTTPError) as e:
-                job.errors.append(f"{c.name}: {e}")
-                mark(c.name, f"error: {e}")
-            except Exception as e:  # one broken collector must not sink the other stages
-                log.exception("collector_failed", stage=c.name)
-                job.errors.append(f"{c.name}: unexpected {type(e).__name__}")
-                mark(c.name, "error: unexpected failure (see logs)")
+        if is_demo_domain(domain):
+            company = await _replay(domain, job, [c.name for c in collectors], mark)
+            if company is None:
+                for s in stages:
+                    mark(s, "skipped")
+                return DiscoveryResult(domain=domain, job=job, notes=[
+                    "Fictional .example domains replay the demo dataset, and this one isn't "
+                    "in it."])
+            f.notes.append("Fictional domain: collectors replayed from the demo dataset and "
+                           "contacts came from mock providers. Nothing was fetched.")
+        else:
+            await _collect(f, http, collectors, job, mark)
+            company = to_company(f, db.get_company_by_domain(domain), clean=not job.errors)
+
+        people, notes = await _find_contacts(company, f, http, job, mark)
+        f.notes += notes
 
         mark(SCORE, "running")
-        existing = db.get_company_by_domain(domain)
-        company = _score(to_company(f, existing, clean=not job.errors))
+        company = _score(company)
         db.save_company(company)
         if f.jobs:
             db.save_snapshot(domain, f.open_roles_by_country)
+        contacts = save_people(people, company, active_config())
         job.company_id = company.id
         job.status = "partial" if job.errors else "done"
         job.finished_at = utcnow()
-        mark(SCORE, "done")
+        mark(SCORE, f"done: {company.total_score:.0f}/100")
         db.audit("enrich", "pipeline", f"{domain}: score {company.total_score:.0f}, "
-                 f"{len(company.signals)} signals from {len(f.pages)} pages, {len(f.jobs)} jobs",
-                 request_id=str(job.id))
+                 f"{len(company.signals)} signals, {len(f.jobs)} jobs, {len(contacts)} contacts, "
+                 f"${job.cost_usd:.2f} on data", request_id=str(job.id))
         return DiscoveryResult(domain=domain, job=job, company=company, notes=f.notes)
+
+
+async def _collect(f: Findings, http: Http, collectors: list[Collector], job: EnrichmentJob,
+                   mark: Callable[[str, str], None]) -> None:
+    for c in collectors:
+        mark(c.name, "running")
+        try:
+            await c.collect(f, http)
+            mark(c.name, "done")
+        except (CollectorError, httpx.HTTPError) as e:
+            job.errors.append(f"{c.name}: {e}")
+            mark(c.name, f"error: {e}")
+        except Exception as e:  # one broken collector must not sink the other stages
+            log.exception("collector_failed", stage=c.name)
+            job.errors.append(f"{c.name}: unexpected {type(e).__name__}")
+            mark(c.name, "error: unexpected failure (see logs)")
+
+
+async def _find_contacts(company: Company, f: Findings, http: Http, job: EnrichmentJob,
+                         mark: Callable[[str, str], None]) -> tuple[list[RawContact], list[str]]:
+    """Providers stage (waterfall) then verify stage (email checks, E.164 phones)."""
+    pcfg = active_providers_config()
+    providers = providers_for(company.domain, http, pcfg.order)
+    mark(PROVIDERS, "running")
+    if not providers:
+        mark(PROVIDERS, "skipped: no licensed provider configured")
+        mark(VERIFY, "skipped")
+        return [], ["No licensed contact provider is configured, so contacts are not available "
+                    "from licensed sources. Add a provider key in .env (see Settings)."]
+    known = [contact_to_raw(c, company.domain) for c in db.list_contacts(company.id)]
+    known += [RawContact(full_name=p.name, title=p.title, domain=company.domain)
+              for p in f.people]  # named on the company's own team page; providers fill the rest
+    result = await run_waterfall(company.domain, company.employee_count, providers, pcfg,
+                                 active_config(), known)
+    job.errors += result.errors
+    mark(PROVIDERS, f"done: {len(result.people)} people, ${result.cost_usd:.2f}")
+
+    mark(VERIFY, "running")
+    verifier = next((p for p in providers if p.name in ("hunter", "mock_hunter")
+                     and isinstance(p, EmailVerifier)), None)
+    for i, r in enumerate(result.people):
+        if r.work_email:
+            try:
+                r.work_email = await verify_email(r.work_email, verifier)
+            except ProviderError as e:
+                job.errors.append(f"{e}: skipped email verification for "
+                                  f"{len(result.people) - i} contact(s).")
+                verifier = None
+                r.work_email = await verify_email(r.work_email)
+        if r.business_phone:
+            r.business_phone = normalize_phone(r.business_phone,
+                                               r.location_country or company.hq_country)
+    job.cost_usd = round(job.cost_usd + sum(p.spent for p in providers), 2)
+    emails = [r.work_email for r in result.people if r.work_email]
+    mark(VERIFY, f"done: {sum(e.status == 'valid' for e in emails)} of {len(emails)} emails "
+                 "valid")
+    return result.people, []
+
+
+def contact_to_raw(c: Contact, domain: str) -> RawContact:
+    return RawContact(full_name=c.full_name, title=c.title, domain=domain,
+                      location_country=c.location_country, work_email=c.work_email,
+                      business_phone=c.business_phone, linkedin_url=c.linkedin_url,
+                      field_history=c.field_history)
+
+
+def save_people(people: list[RawContact], company: Company, cfg: ScoringConfig) -> list[Contact]:
+    """Merge into the stored contacts (same person = same name key or fuzzy match >= 90), score,
+    save. A stored contact keeps its persona and title; its fields go to the most confident."""
+    existing = db.list_contacts(company.id)
+    saved = []
+    for r in people:
+        persona = classify_persona(r.title)
+        if persona is None:
+            continue
+        match = next((c for c in existing if same_person(c.full_name, r.full_name)), None)
+        if match is None:
+            country = r.location_country or company.hq_country
+            rule = region_rule(country)
+            match = Contact(company_id=company.id, full_name=r.full_name, title=r.title,
+                            persona=persona, seniority=seniority_of(r.title),
+                            location_country=country, region_rule=rule,
+                            lawful_basis=lawful_basis(rule))
+            existing.append(match)
+        merge_fields(match, r)
+        match.contact_score = contact_score(match, cfg, company.employee_count)
+        db.save_contact(match)
+        saved.append(match)
+    return saved
 
 
 def _score(c: Company) -> Company:
@@ -136,26 +229,19 @@ def _score(c: Company) -> Company:
 
 
 async def _replay(domain: str, job: EnrichmentJob, stages: list[str],
-                  mark: Callable[[str, str], None]) -> DiscoveryResult:
-    """Fictional .example domains replay the demo dataset offline, with stage-by-stage latency."""
+                  mark: Callable[[str, str], None]) -> Company | None:
+    """Fictional .example domains replay the collector stages from the demo dataset, with
+    stage-by-stage latency, so the progress board looks like a real run."""
     company = db.get_company_by_domain(domain) or _seed_company(domain)
     if company is None:
         job.status = "failed"
         job.errors.append("not in the demo dataset")
-        for s in stages:
-            mark(s, "skipped")
-        return DiscoveryResult(domain=domain, job=job, notes=[
-            "Fictional .example domains replay the demo dataset, and this one isn't in it."])
+        return None
     for s in stages:
         mark(s, "running")
         await asyncio.sleep(get_settings().demo_stage_latency)
-        if s == SCORE:
-            company = _score(company)
-            db.save_company(company)
-            job.company_id, job.status, job.finished_at = company.id, "done", utcnow()
         mark(s, "done (demo replay)")
-    return DiscoveryResult(domain=domain, job=job, company=company, notes=[
-        "Fictional domain: replayed from the demo dataset. Nothing was fetched."])
+    return company
 
 
 def _seed_company(domain: str) -> Company | None:

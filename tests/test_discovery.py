@@ -155,7 +155,11 @@ async def test_demo_domains_replay_offline(seeded_db: Path) -> None:
     with respx.mock:  # any real request would fail the test
         [known, unknown] = await discover(["lumorapay.example", "nobody.example"])
     assert known.company and known.company.name == "Lumora Pay" and known.job.status == "done"
-    assert set(known.job.stages.values()) == {"done (demo replay)"}
+    stages = known.job.stages
+    assert {stages[s] for s in ("website", "ats_jobs", "news", "techstack")} == {
+        "done (demo replay)"}
+    assert stages["providers"].startswith("done: ") and stages["verify"].startswith("done: ")
+    assert known.job.cost_usd > 0 and db.list_contacts(known.company.id)
     assert unknown.company is None and unknown.job.status == "failed"
 
 
@@ -185,3 +189,106 @@ def test_discovery_page_runs_demo_domain(seeded_db: Path) -> None:
     assert "not a domain" in at.warning[1].value  # [0] is the demo banner
     results = at.dataframe[1].value  # [0] progress board, [1] results, [2] recent jobs
     assert list(results["Account"]) == ["Lumora Pay"]
+
+
+HUNTER = {"data": {"emails": [
+    {"value": "tom.brandt@acmewidgets.io", "type": "personal", "confidence": 92,
+     "first_name": "Tom", "last_name": "Brandt", "position": "VP People",
+     "verification": {"status": "valid"}, "phone_number": "+44 20 7946 0555",
+     "sources": [{"uri": "https://acmewidgets.io/about"}]},
+    {"value": "t.brandt@gmail.com", "type": "personal", "confidence": 99,  # personal: dropped
+     "first_name": "Tim", "last_name": "Other", "position": "CFO",
+     "verification": {"status": "webmail"}},
+]}}
+
+
+async def test_real_domain_contacts_through_hunter(site: respx.Router, http: Http,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    from deel_signal.enrichment import email_verify
+
+    async def has_mx(domain: str) -> bool:
+        return True
+
+    monkeypatch.setattr(email_verify, "accepts_mail", has_mx)
+    monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "sdr@example.org")
+    monkeypatch.setenv("HUNTER_API_KEY", "hunter-secret")
+    get_settings.cache_clear()
+    site.get(url__startswith="https://api.hunter.io/v2/domain-search").mock(
+        return_value=httpx.Response(200, json=HUNTER))
+    site.get(url__startswith="https://api.hunter.io/v2/email-finder").mock(
+        return_value=httpx.Response(200, json={"data": {"email": None}}))
+    with site:
+        [r] = await discover(["acmewidgets.io"], http=http)
+        [again] = await discover(["acmewidgets.io"], http=http)
+
+    assert r.job.stages["providers"].startswith("done: ") and r.job.cost_usd > 0
+    people = {p.full_name: p for p in db.list_contacts(r.company.id if r.company else None)}
+    # Jane Okafor (CEO) is on the team page and no provider had her; Tim's only address was a
+    # personal gmail. Both are kept as people with no email: "Not available from licensed sources".
+    assert set(people) == {"Tom Brandt", "Jane Okafor", "Tim Other"}
+    assert people["Tim Other"].work_email is None and people["Jane Okafor"].work_email is None
+    tom = people["Tom Brandt"]
+    assert tom.work_email and (tom.work_email.value, tom.work_email.status) == (
+        "tom.brandt@acmewidgets.io", "valid")
+    assert tom.business_phone and tom.business_phone.value == "+442079460555"
+    assert tom.persona == "CHRO/VP People" and tom.region_rule == "UK_GDPR"
+    assert len(db.list_contacts(again.company.id if again.company else None)) == 3  # no dupes
+    assert not any("hunter-secret" in a.detail for a in db.list_audit())
+
+
+async def test_real_domain_without_keys_leaves_contacts_empty(site: respx.Router, http: Http,
+                                                              monkeypatch: pytest.MonkeyPatch,
+                                                              ) -> None:
+    monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "sdr@example.org")
+    get_settings.cache_clear()
+    with site:
+        [r] = await discover(["acmewidgets.io"], http=http)
+    assert r.job.stages["providers"] == "skipped: no licensed provider configured"
+    assert any("not available from licensed sources" in n for n in r.notes)
+    assert r.company and db.list_contacts(r.company.id) == []
+
+
+async def test_demo_rerun_merges_contacts(seeded_db: Path) -> None:
+    company = db.get_company_by_domain("lumorapay.example")
+    assert company
+    before = {c.id for c in db.list_contacts(company.id)}
+    await discover(["lumorapay.example"])
+    await discover(["lumorapay.example"])
+    after = db.list_contacts(company.id)
+    assert {c.id for c in after} == before  # the mocks found the same people: merged, not added
+    assert all(c.contact_score > 0 for c in after)
+
+
+def test_contacts_page_filters_by_account(seeded_db: Path) -> None:
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.switch_page("app_pages/contacts.py")
+    at.query_params["company"] = "lumorapay.example"
+    at.run()
+    assert not at.exception
+    table = at.dataframe[0].value
+    assert set(table["Account"]) == {"Lumora Pay"} and len(table) >= 3
+    assert table["Email check"].str.contains("Not available from licensed sources|🟢|🟡|🔴").all()
+
+
+def test_providers_page_save_order(seeded_db: Path) -> None:
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.switch_page("app_pages/providers.py").run()
+    assert not at.exception
+    keys = at.dataframe[0].value
+    assert list(keys["Status"]) == ["⚪ Off: no API key"] * 3
+    at.multiselect(key="p_order").set_value(["hunter", "apollo"]).run()
+    next(b for b in at.button if b.label == "Save waterfall").click().run()
+    from deel_signal.providers.registry import active_providers_config
+    assert active_providers_config().order == ["hunter", "apollo"]
+
+
+def test_icp_search_runs_discovery_in_demo_mode(seeded_db: Path) -> None:
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.switch_page("app_pages/discovery.py").run()
+    at.multiselect[0].set_value(["US"])  # HQ country
+    next(b for b in at.button if b.label == "Find companies and signals").click().run()
+    assert not at.exception
+    results = next(d.value for d in at.dataframe if "Contacts" in d.value.columns)
+    hq_us = {c.name for c in db.list_companies() if c.hq_country == "US"
+             and c.employee_count and 50 <= c.employee_count <= 2000}
+    assert set(results["Account"]) <= hq_us and len(results) > 0

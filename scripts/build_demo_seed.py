@@ -23,6 +23,7 @@ from uuid import UUID
 from deel_signal.core.compliance import lawful_basis, region_rule
 from deel_signal.core.models import Company, Contact, EnrichmentJob, FieldValue, Signal
 from deel_signal.core.scoring import country_list
+from deel_signal.enrichment.phone_normalize import normalize_phone
 
 ANCHOR = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)  # seed.py shifts every date to "now"
 OUT = Path(__file__).resolve().parents[1] / "deel_signal" / "data" / "demo_seed.json"
@@ -278,12 +279,13 @@ def build_contacts(c: Company) -> list[Contact]:
             email = FieldValue(
                 value=f"{slug(first)}.{slug(last)}@{c.domain}",
                 source=rng.choice(["mock_apollo", "mock_hunter"]), retrieved_at=retrieved,
-                confidence=conf, verified=conf >= 0.8,
-                verification_method="provider_verified" if conf >= 0.8 else None)
+                confidence=conf, verified=conf >= 0.8, status="valid" if conf >= 0.8 else "risky",
+                verification_method="provider_verified")
         phone = None
         if (num := fictional_phone(country)) and rng.random() < 0.75:
-            phone = FieldValue(value=num[0], label=num[1], source="mock_apollo",
-                               retrieved_at=retrieved, confidence=round(rng.uniform(0.6, 0.9), 2))
+            phone = normalize_phone(FieldValue(
+                value=num[0], label=num[1], source="mock_apollo", retrieved_at=retrieved,
+                confidence=round(rng.uniform(0.6, 0.9), 2)), country)
         linkedin = None
         if rng.random() < 0.85:
             on_site = seniority in ("C-level", "VP") and rng.random() < 0.5

@@ -5,18 +5,22 @@ import csv
 import io
 
 import pandas as pd
+import pycountry
 import streamlit as st
 
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.dedupe import canonical_domain
-from deel_signal.core.scoring import why_now
+from deel_signal.core.http import Http
+from deel_signal.core.scoring import active_config, country_name, why_now
 from deel_signal.enrichment.pipeline import (
     check_crawler_contact,
     default_collectors,
     discover,
     stage_names,
 )
+from deel_signal.providers.base import CompanyHit, IcpFilters
+from deel_signal.providers.registry import company_search
 
 MAX_DOMAINS = 25
 settings = get_settings()
@@ -24,9 +28,10 @@ STAGES = stage_names(default_collectors(settings))
 
 st.title("Account discovery")
 st.caption(
-    "Reads public, first-party sources only: the company's own website (robots.txt first, "
-    f"one request every {settings.crawl_seconds_per_request:g} s), its public Greenhouse, Lever "
-    "or Ashby job board, and its own press pages and feeds."
+    "Signals come from public, first-party sources only: the company's own website "
+    f"(robots.txt first, one request every {settings.crawl_seconds_per_request:g} s), its public "
+    "Greenhouse, Lever or Ashby job board, and its own press pages and feeds. Contacts come only "
+    "from licensed providers."
 )
 
 
@@ -48,27 +53,18 @@ def parse_domains(text: str, upload: bytes | None) -> tuple[list[str], list[str]
     return list(good), bad
 
 
-with st.form("discover"):
-    text = st.text_area(
-        "Company domains",
-        placeholder="lumorapay.example\nyourprospect.com",
-        help="One per line. Fictional .example domains replay the demo dataset offline.",
-    )
-    upload = st.file_uploader(
-        "Or upload a CSV",
-        type="csv",
-        help="Uses a column named domain, website or url; otherwise the first column.",
-    )
-    submitted = st.form_submit_button("Find signals", icon=":material/travel_explore:",
-                                      type="primary")
+async def search_icp(filters: IcpFilters) -> tuple[str, list[CompanyHit]]:
+    http = Http(settings.user_agent, 1.0)
+    try:
+        search = company_search(http)
+        if search is None:
+            return "", []
+        return search.label, await search.search_companies(filters)
+    finally:
+        await http.aclose()
 
-if submitted:
-    domains, bad = parse_domains(text, upload.getvalue() if upload else None)
-    if bad:
-        st.warning(", ".join(bad[:10]), title="Skipped: not a domain", icon=":material/warning:")
-    if not domains:
-        st.info("Add at least one domain.", icon=":material/info:")
-        st.stop()
+
+def run_discovery(domains: list[str]) -> None:
     if len(domains) > MAX_DOMAINS:
         st.warning(f"Running the first {MAX_DOMAINS} of {len(domains)} domains.",
                    icon=":material/warning:")
@@ -77,7 +73,7 @@ if submitted:
         check_crawler_contact(settings, domains)
     except ValueError as e:
         st.error(str(e), title="Crawler contact address missing", icon=":material/mail:")
-        st.stop()
+        return
 
     status = {d: dict.fromkeys(STAGES, "pending") for d in domains}
     progress = st.progress(0.0, text="Starting")
@@ -89,7 +85,7 @@ if submitted:
 
     def on_update(domain: str, stage: str, state: str) -> None:
         status[domain][stage] = state
-        finished = sum(s not in ("pending", "running") for row in status.values()
+        finished = sum(not s.startswith(("pending", "running")) for row in status.values()
                        for s in row.values())
         progress.progress(finished / (len(domains) * len(STAGES)),
                           text=f"{domain}: {stage} {state}")
@@ -108,12 +104,17 @@ if submitted:
                 "Domain": r.domain,
                 "Score": r.company.total_score,
                 "Why now": why_now(r.company, 3),
+                "Contacts": len(db.list_contacts(r.company.id)),
+                "Spent": r.job.cost_usd,
                 "Status": r.job.status,
             } for r in found if r.company]),
             hide_index=True,
-            column_config={"Score": st.column_config.ProgressColumn(
-                min_value=0, max_value=100, format="%.0f")},
-            alt="Score and top reasons for each domain just enriched",
+            column_config={
+                "Score": st.column_config.ProgressColumn(min_value=0, max_value=100,
+                                                         format="%.0f"),
+                "Spent": st.column_config.NumberColumn(format="$%.2f"),
+            },
+            alt="Score, top reasons, contacts found and data spend for each domain enriched",
         )
     for r in results:
         if r.job.errors or r.notes:
@@ -122,6 +123,57 @@ if submitted:
                     st.error(e, icon=":material/error:")
                 for n in r.notes:
                     st.caption(n)
+
+
+by_domains, by_icp = st.tabs([":material/list: Domains or CSV",
+                              ":material/filter_alt: ICP filters"])
+to_run: list[str] = []
+with by_domains, st.form("discover"):
+    text = st.text_area(
+        "Company domains",
+        placeholder="lumorapay.example\nyourprospect.com",
+        help="One per line. Fictional .example domains replay the demo dataset offline.",
+    )
+    upload = st.file_uploader(
+        "Or upload a CSV",
+        type="csv",
+        help="Uses a column named domain, website or url; otherwise the first column.",
+    )
+    if st.form_submit_button("Find signals", icon=":material/travel_explore:", type="primary"):
+        to_run, bad = parse_domains(text, upload.getvalue() if upload else None)
+        if bad:
+            st.warning(", ".join(bad[:10]), title="Skipped: not a domain",
+                       icon=":material/warning:")
+        if not to_run:
+            st.info("Add at least one domain.", icon=":material/info:")
+
+with by_icp, st.form("icp"):
+    icp = active_config().icp
+    st.caption("Finds companies through a licensed company database (Apollo with a key; the "
+               "fictional demo companies in demo mode), then runs each through discovery.")
+    emp = st.slider("Employees", 10, 10000, (icp.employee_min, icp.employee_max), step=10)
+    hq = st.multiselect("HQ country", sorted(c.alpha_2 for c in pycountry.countries),
+                        format_func=country_name, placeholder="Any country")
+    industries = st.multiselect("Industry", icp.target_industries, accept_new_options=True,
+                                placeholder="Any industry")
+    limit = st.slider("Companies to find", 1, MAX_DOMAINS, 10)
+    if st.form_submit_button("Find companies and signals", icon=":material/filter_alt:",
+                             type="primary"):
+        label, hits = asyncio.run(search_icp(IcpFilters(
+            employee_min=emp[0], employee_max=emp[1], hq_countries=hq, industries=industries,
+            limit=limit)))
+        if not label:
+            st.info("ICP search needs a company database: add APOLLO_API_KEY to .env, or turn "
+                    "on demo mode.", icon=":material/key:")
+        elif not hits:
+            st.info(f"{label} found no companies matching these filters.",
+                    icon=":material/search_off:")
+        else:
+            st.caption(f"{label} found {len(hits)}: " + ", ".join(h.name for h in hits))
+            to_run = [h.domain for h in hits]
+
+if to_run:
+    run_discovery(to_run)
 
 st.subheader("Recent enrichment jobs")
 jobs = sorted(db.list_jobs(), key=lambda j: j.started_at, reverse=True)[:15]

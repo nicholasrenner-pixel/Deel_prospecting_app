@@ -9,7 +9,9 @@ It enforces the rules in code rather than in comments:
 
 from __future__ import annotations
 
+import json
 import time
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import timedelta
@@ -58,6 +60,12 @@ class Response:
     @property
     def is_html(self) -> bool:
         return "html" in self.content_type
+
+    def json(self) -> Any:
+        return json.loads(self.text)
+
+
+Params = Mapping[str, str] | Sequence[tuple[str, str]]  # a sequence allows repeated keys (a[]=1)
 
 
 def is_blocked(host: str) -> bool:
@@ -122,10 +130,32 @@ class Http:
         url: str,
         *,
         source: str,
-        params: dict[str, str] | None = None,
+        params: Params | None = None,
+        headers: dict[str, str] | None = None,
         ttl: timedelta | None = None,
     ) -> Response:
         """GET with cache, rate limit and retries. Non-200 statuses are returned, not raised."""
+        return await self.request("GET", url, source=source, params=params, headers=headers,
+                                  ttl=ttl)
+
+    async def post(self, url: str, *, source: str, params: Params | None = None,
+                   headers: dict[str, str] | None = None,
+                   body: dict[str, Any] | None = None) -> Response:
+        return await self.request("POST", url, source=source, params=params, headers=headers,
+                                  body=body)
+
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        source: str,
+        params: Params | None = None,
+        headers: dict[str, str] | None = None,
+        body: dict[str, Any] | None = None,
+        ttl: timedelta | None = None,
+    ) -> Response:
+        """Credentials go in `headers`, never in the URL: the URL is written to the audit log."""
         full = httpx.URL(url, params=params)
         if is_blocked(full.host):
             raise ForbiddenHostError(f"Refused to fetch {full.host}: LinkedIn is never fetched.")
@@ -142,18 +172,21 @@ class Http:
                 reraise=True,
             ):
                 with attempt:
-                    resp = await self._fetch(key)
+                    resp = await self._fetch(method, key, headers, body)
         except _RetryableStatus as e:  # still 429/5xx after every retry
             resp = e.response
 
         request_id = structlog.contextvars.get_contextvars().get("request_id")
-        db.audit("fetch", source, f"{resp.status} {key}", request_id=request_id)
-        if ttl and resp.status < 500 and resp.status != 429:
+        db.audit("fetch", source, f"{resp.status} {method + ' ' if method != 'GET' else ''}{key}",
+                 request_id=request_id)
+        if ttl and method == "GET" and resp.status < 500 and resp.status != 429:
             _cache_put(key, resp)
         return resp
 
-    async def _fetch(self, url: str) -> Response:
-        async with self._limit(httpx.URL(url).host), self._client.stream("GET", url) as r:
+    async def _fetch(self, method: str, url: str, headers: dict[str, str] | None,
+                     payload: dict[str, Any] | None) -> Response:
+        async with self._limit(httpx.URL(url).host), self._client.stream(
+                method, url, headers=headers, json=payload) as r:
             body = bytearray()
             async for chunk in r.aiter_bytes():
                 body.extend(chunk)

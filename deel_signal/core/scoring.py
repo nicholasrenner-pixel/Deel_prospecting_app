@@ -6,15 +6,13 @@ import math
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 import pycountry
-import structlog
-import yaml
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from deel_signal.core import db
-from deel_signal.core.config import get_settings
+from deel_signal.core.config import get_settings, load_layered, read_yaml, save_layer
 from deel_signal.core.models import (
     Company,
     Contact,
@@ -79,41 +77,18 @@ ICP_MAX = INTENT_MAX = 50.0
 
 
 def load_config(path: Path) -> ScoringConfig:
-    return ScoringConfig.model_validate(_read_yaml(path))
-
-
-def _read_yaml(path: Path) -> dict[str, Any]:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    return data if isinstance(data, dict) else {}
-
-
-def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
-    out = dict(base)
-    for k, v in over.items():
-        out[k] = _merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
-    return out
+    return ScoringConfig.model_validate(read_yaml(path))
 
 
 def active_config() -> ScoringConfig:
     """Defaults from config/scoring.yaml, with weights saved from the Settings page on top."""
     s = get_settings()
-    defaults = _read_yaml(s.scoring_config)
-    if s.scoring_override.exists():
-        try:
-            return ScoringConfig.model_validate(_merge(defaults, _read_yaml(s.scoring_override)))
-        except (ValidationError, yaml.YAMLError):
-            structlog.get_logger().warning("scoring_override_invalid",
-                                           path=str(s.scoring_override))
-    return ScoringConfig.model_validate(defaults)
+    return load_layered(ScoringConfig, s.scoring_config, s.scoring_override)
 
 
 def save_override(cfg: ScoringConfig) -> None:
-    path = get_settings().scoring_override
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("# Saved from the Settings page. Delete this file to go back to the "
-                    "defaults in config/scoring.yaml.\n"
-                    + yaml.safe_dump(cfg.model_dump(mode="json"), sort_keys=False),
-                    encoding="utf-8")
+    s = get_settings()
+    save_layer(cfg, s.scoring_override, s.scoring_config)
 
 
 def clear_override() -> None:
@@ -208,8 +183,9 @@ def contact_score(p: Contact, cfg: ScoringConfig, employee_count: int | None) ->
         persona = k.founder_large_company_priority
     fields = (p.work_email, p.business_phone, p.linkedin_url)
     completeness = 0.5 + 0.5 * sum(f is not None for f in fields) / len(fields)
-    verification = 1.0 if p.work_email and p.work_email.verified else (
-        0.8 if p.work_email else 0.6)
+    email = p.work_email
+    status = email and (email.status or ("valid" if email.verified else "risky"))
+    verification = {"valid": 1.0, "risky": 0.8, "invalid": 0.4}.get(status or "", 0.6)
     return round(100 * persona * k.seniority.get(p.seniority, 0.5) * completeness
                  * verification, 1)
 

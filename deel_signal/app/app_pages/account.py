@@ -85,6 +85,7 @@ with facts_col, st.container(border=True, height="stretch"):
         "Funding": " · ".join(filter(None, [c.funding_stage, str(c.last_funding_date or "")]))
         or "None found",
         "HR stack": ", ".join(c.detected_hr_stack) or "None detected",
+        "Spent on data": f"${sum(j.cost_usd for j in db.list_jobs() if j.domain == c.domain):.2f}",
     })
     if c.competitor_in_use:
         st.markdown(f":orange-badge[:material/swap_horiz: Uses {c.competitor_in_use}] "
@@ -154,3 +155,27 @@ with st.container(border=True):
             st.line_chart(pd.DataFrame({"Taken": [s.taken_at for s in snaps],
                                         "Open roles": [s.total_roles for s in snaps]}),
                           x="Taken", y="Open roles", height=200)
+
+# --- People ---------------------------------------------------------------------------------
+people = sorted(db.list_contacts(c.id), key=lambda p: -p.contact_score)
+with st.container(border=True):
+    st.subheader("People to call")
+    if not people:
+        st.caption(f"No contacts yet. {NOT_LICENSED}: add a provider key, then re-run discovery.")
+    else:
+        st.dataframe(
+            pd.DataFrame([{
+                "Score": p.contact_score,
+                "Name": p.full_name,
+                "Title": p.title,
+                "Persona": p.persona,
+                "Work email": p.work_email.value if p.work_email else NOT_LICENSED,
+                "Email check": (p.work_email.status or "unchecked") if p.work_email else "",
+            } for p in people[:5]]),
+            hide_index=True,
+            column_config={"Score": st.column_config.ProgressColumn(
+                min_value=0, max_value=100, format="%.0f")},
+            alt=f"The top {min(5, len(people))} contacts at {c.name} by contact score.",
+        )
+        st.page_link("app_pages/contacts.py", label=f"All {len(people)} contacts with sources",
+                     icon=":material/contacts:", query_params={"company": c.domain})
