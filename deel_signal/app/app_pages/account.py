@@ -1,10 +1,13 @@
-"""Account detail: the score and why, every signal with its evidence, and where they hire."""
+"""Account detail: score and why, AI brief, signals, hiring, people and talk tracks."""
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from deel_signal.ai import briefs, talk_tracks
+from deel_signal.app import ai_view
+from deel_signal.app.ai_view import cited
 from deel_signal.core import db
 from deel_signal.core.models import Company, utcnow
 from deel_signal.core.scoring import (
@@ -90,6 +93,28 @@ with facts_col, st.container(border=True, height="stretch"):
     if c.competitor_in_use:
         st.markdown(f":orange-badge[:material/swap_horiz: Uses {c.competitor_in_use}] "
                     "displacement opportunity")
+
+# --- Why now brief --------------------------------------------------------------------------
+NO_SIGNALS = ("No buying signals yet, so there is nothing to ground it on. Re-run discovery to "
+              "collect signals.")
+with st.container(border=True):
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.subheader("Why now", help="Every claim cites the signals it comes from. A claim "
+                     "citing an unknown signal, or a number that isn't in the data, is rejected.")
+        brief = ai_view.draft(briefs.task(c), key="write_brief") if c.signals else None
+    if not c.signals:
+        st.caption(NO_SIGNALS)
+    else:
+        if brief:
+            b = brief.output
+            st.markdown("\n".join(f"- {cited(x, c)}" for x in b.why_now))
+            fit_col, pain_col = st.columns(2)
+            fit_col.markdown(f"**Fits** :blue-badge[{b.product}]  \n{cited(b.product_reason, c)}")
+            pain_col.markdown(f"**Likely pain**  \n{cited(b.pain_point, c)}")
+            if b.not_confirmed:
+                st.markdown("**Not confirmed by the signals:** "
+                            + "; ".join(md(x) for x in b.not_confirmed))
+        ai_view.status(brief, "brief")
 
 # --- Signals -------------------------------------------------------------------------------
 signals = sorted(c.signals, key=lambda s: s.detected_at, reverse=True)
@@ -179,3 +204,28 @@ with st.container(border=True):
         )
         st.page_link("app_pages/contacts.py", label=f"All {len(people)} contacts with sources",
                      icon=":material/contacts:", query_params={"company": c.domain})
+
+# --- Talk tracks ----------------------------------------------------------------------------
+with st.container(border=True):
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.subheader("Talk tracks", help="One per persona among this account's contacts.")
+        tracks = (ai_view.draft(talk_tracks.task(c, people), key="write_tracks")
+                  if c.signals else None)
+    if not c.signals:
+        st.caption(NO_SIGNALS)
+    else:
+        if tracks:
+            if not people:
+                st.caption("No contacts yet, so these cover the core buyers.")
+            for tab, t in zip(st.tabs([t.persona for t in tracks.output.tracks]),
+                              tracks.output.tracks, strict=True):
+                with tab:
+                    st.markdown(f"**Pain:** {cited(t.pain, c)}")
+                    st.markdown(f"**Hook:** {cited(t.hook, c)}")
+                    st.markdown("**Discovery questions**\n"
+                                + "\n".join(f"1. {md(q)}" for q in t.discovery_questions))
+                    st.markdown("**Objections**")
+                    for o in t.objections:
+                        with st.expander(f'"{o.objection}"'):
+                            st.markdown(md(o.response))
+        ai_view.status(tracks, "talk tracks")

@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Engine
@@ -13,6 +14,7 @@ from sqlmodel import Session, SQLModel, create_engine, select
 
 from deel_signal.core.config import get_settings
 from deel_signal.core.models import (
+    AiOutputRow,
     AuditLog,
     Company,
     CompanyRow,
@@ -21,6 +23,8 @@ from deel_signal.core.models import (
     EnrichmentJob,
     JobRow,
     JobSnapshot,
+    Sequence,
+    SequenceRow,
 )
 
 
@@ -123,3 +127,31 @@ def list_audit(limit: int = 500) -> list[AuditLog]:
     with session() as s:
         q = select(AuditLog).order_by(AuditLog.at.desc()).limit(limit)  # type: ignore[attr-defined]
         return list(s.exec(q))
+
+
+def get_ai_output(key: str) -> dict[str, Any] | None:
+    with session() as s:
+        row = s.get(AiOutputRow, key)
+        return row.data if row else None
+
+
+def save_ai_output(key: str, kind: str, subject: str, data: dict[str, Any]) -> None:
+    with session() as s:
+        s.merge(AiOutputRow(key=key, kind=kind, subject=subject, data=data))
+
+
+def get_sequence(contact_id: UUID) -> Sequence | None:
+    with session() as s:
+        row = s.get(SequenceRow, str(contact_id))
+        return Sequence.model_validate(row.data) if row else None
+
+
+def save_sequence(seq: Sequence) -> None:
+    with session() as s:
+        s.merge(SequenceRow(contact_id=str(seq.contact_id), data=seq.model_dump(mode="json")))
+
+
+def delete_sequence(contact_id: UUID) -> None:
+    with session() as s:
+        if row := s.get(SequenceRow, str(contact_id)):
+            s.delete(row)

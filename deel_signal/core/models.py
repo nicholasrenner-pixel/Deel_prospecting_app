@@ -150,6 +150,8 @@ class Sequence(BaseModel):
     voicemail: str
     linkedin_note: str = Field(max_length=300)
     signal_ids: list[UUID] = []
+    written_by: str = "template"  # the Claude model that drafted it, or "template"
+    edited: bool = False  # True once the rep saves their own edits
     created_at: datetime = Field(default_factory=utcnow)
 
 
@@ -185,6 +187,23 @@ class JobSnapshot(SQLModel, table=True):
     taken_at: datetime = SQLField(default_factory=utcnow)
     total_roles: int
     by_country: dict[str, int] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class SequenceRow(SQLModel, table=True):
+    """The rep's saved version of a contact's sequence: one per contact."""
+
+    contact_id: str = SQLField(primary_key=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class AiOutputRow(SQLModel, table=True):
+    """A validated Claude answer, keyed by a hash of everything that went into the request."""
+
+    key: str = SQLField(primary_key=True)
+    kind: str = SQLField(index=True)  # brief | talk_tracks | sequence
+    subject: str = SQLField(index=True)  # company domain, or contact id for sequences (DSR)
+    created_at: datetime = SQLField(default_factory=utcnow)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
 
 
 class HttpCacheRow(SQLModel, table=True):

@@ -1,0 +1,239 @@
+{
+  "Brief": {
+    "$defs": {
+      "Claim": {
+        "additionalProperties": false,
+        "properties": {
+          "signal_ids": {
+            "description": "signal_id of every input signal the claim uses",
+            "items": {
+              "type": "string"
+            },
+            "title": "Signal Ids",
+            "type": "array"
+          },
+          "text": {
+            "description": "One plain sentence, using only facts from the cited signals",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "signal_ids"
+        ],
+        "title": "Claim",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "not_confirmed": {
+        "description": "What a rep would want to know that the signals don't show\n\n{maxItems: 3}",
+        "items": {
+          "type": "string"
+        },
+        "title": "Not Confirmed",
+        "type": "array"
+      },
+      "pain_point": {
+        "$ref": "#/$defs/Claim",
+        "description": "The pain the buyer most likely feels"
+      },
+      "product": {
+        "description": "The one Deel product that fits best",
+        "enum": [
+          "EOR",
+          "Contractor Management",
+          "Global Payroll",
+          "HRIS",
+          "Immigration"
+        ],
+        "title": "Product"
+      },
+      "product_reason": {
+        "$ref": "#/$defs/Claim",
+        "description": "Why that product fits this account"
+      },
+      "why_now": {
+        "description": "Up to 3 reasons, strongest first, one per signal\n\n{maxItems: 3}",
+        "items": {
+          "$ref": "#/$defs/Claim"
+        },
+        "minItems": 1,
+        "title": "Why Now",
+        "type": "array"
+      }
+    },
+    "required": [
+      "why_now",
+      "product",
+      "product_reason",
+      "pain_point",
+      "not_confirmed"
+    ],
+    "title": "Brief",
+    "type": "object"
+  },
+  "SequenceDraft": {
+    "additionalProperties": false,
+    "properties": {
+      "call_opener": {
+        "description": "The first 20 seconds of the call, ending in a question",
+        "title": "Call Opener",
+        "type": "string"
+      },
+      "email_body": {
+        "description": "Under 120 words, from the greeting to [Your name]",
+        "title": "Email Body",
+        "type": "string"
+      },
+      "email_subject": {
+        "description": "A few words, plain, no clickbait",
+        "title": "Email Subject",
+        "type": "string"
+      },
+      "linkedin_note": {
+        "description": "Connection note, no pitch\n\n{maxLength: 300}",
+        "title": "Linkedin Note",
+        "type": "string"
+      },
+      "signal_ids": {
+        "description": "signal_id of every signal the touches mention",
+        "items": {
+          "type": "string"
+        },
+        "title": "Signal Ids",
+        "type": "array"
+      },
+      "voicemail": {
+        "description": "Under 30 seconds, with one reason to call back",
+        "title": "Voicemail",
+        "type": "string"
+      }
+    },
+    "required": [
+      "email_subject",
+      "email_body",
+      "call_opener",
+      "voicemail",
+      "linkedin_note",
+      "signal_ids"
+    ],
+    "title": "SequenceDraft",
+    "type": "object"
+  },
+  "TalkTracks": {
+    "$defs": {
+      "Claim": {
+        "additionalProperties": false,
+        "properties": {
+          "signal_ids": {
+            "description": "signal_id of every input signal the claim uses",
+            "items": {
+              "type": "string"
+            },
+            "title": "Signal Ids",
+            "type": "array"
+          },
+          "text": {
+            "description": "One plain sentence, using only facts from the cited signals",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "signal_ids"
+        ],
+        "title": "Claim",
+        "type": "object"
+      },
+      "Objection": {
+        "additionalProperties": false,
+        "properties": {
+          "objection": {
+            "description": "What the buyer says, in their words",
+            "title": "Objection",
+            "type": "string"
+          },
+          "response": {
+            "description": "A short, honest reply that ends with a question",
+            "title": "Response",
+            "type": "string"
+          }
+        },
+        "required": [
+          "objection",
+          "response"
+        ],
+        "title": "Objection",
+        "type": "object"
+      },
+      "TalkTrack": {
+        "additionalProperties": false,
+        "properties": {
+          "discovery_questions": {
+            "description": "{maxItems: 2, minItems: 2}",
+            "items": {
+              "type": "string"
+            },
+            "title": "Discovery Questions",
+            "type": "array"
+          },
+          "hook": {
+            "$ref": "#/$defs/Claim",
+            "description": "An opening line that ties one signal to that pain"
+          },
+          "objections": {
+            "description": "{maxItems: 3, minItems: 2}",
+            "items": {
+              "$ref": "#/$defs/Objection"
+            },
+            "title": "Objections",
+            "type": "array"
+          },
+          "pain": {
+            "$ref": "#/$defs/Claim",
+            "description": "The main pain this account's signals suggest for the role"
+          },
+          "persona": {
+            "enum": [
+              "CHRO/VP People",
+              "People Ops",
+              "Talent/Recruiting",
+              "CFO/Finance",
+              "Founder/CEO",
+              "IT"
+            ],
+            "title": "Persona"
+          }
+        },
+        "required": [
+          "persona",
+          "pain",
+          "hook",
+          "discovery_questions",
+          "objections"
+        ],
+        "title": "TalkTrack",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "tracks": {
+        "items": {
+          "$ref": "#/$defs/TalkTrack"
+        },
+        "title": "Tracks",
+        "type": "array"
+      }
+    },
+    "required": [
+      "tracks"
+    ],
+    "title": "TalkTracks",
+    "type": "object"
+  }
+}

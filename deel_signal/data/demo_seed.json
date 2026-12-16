@@ -70,8 +70,8 @@
       "PL",
       "BR",
       "PT",
-      "ZA",
-      "IN"
+      "IN",
+      "ZA"
      ]
     },
     {
@@ -178,14 +178,14 @@
     {
      "id": "e037e5ed-b8db-4672-b42d-47cc00d4af59",
      "type": "new_country",
-     "description": "5 hiring countries have no local office (Germany, Canada, Philippines, ...)",
+     "description": "5 hiring countries have no local office (Germany, Argentina, Canada, ...)",
      "evidence_url": "https://quillstack.example/careers",
      "detected_at": "2026-11-27T12:00:00Z",
      "countries": [
       "DE",
+      "AR",
       "CA",
       "PH",
-      "AR",
       "KE"
      ]
     },
@@ -816,15 +816,15 @@
     {
      "id": "17d2582e-046a-4df5-8afd-a61372bb912d",
      "type": "new_country",
-     "description": "5 hiring countries have no local office (India, United States, Pakistan, ...)",
+     "description": "5 hiring countries have no local office (India, United States, United Kingdom, ...)",
      "evidence_url": "https://cobaltlineai.example/careers",
      "detected_at": "2026-11-26T12:00:00Z",
      "countries": [
       "IN",
       "US",
-      "PK",
       "GB",
-      "NG"
+      "NG",
+      "PK"
      ]
     },
     {
@@ -928,7 +928,7 @@
     {
      "id": "c19ad58c-c35b-4c8c-8a4c-9f7f9384ec2b",
      "type": "new_country",
-     "description": "1 hiring countries have no local office (Poland)",
+     "description": "1 hiring country has no local office (Poland)",
      "evidence_url": "https://fernhollowcommerce.example/careers",
      "detected_at": "2026-12-03T12:00:00Z",
      "countries": [
@@ -990,7 +990,7 @@
     {
      "id": "749176f4-6090-4697-8b1e-3b9dc34b9fbb",
      "type": "new_country",
-     "description": "1 hiring countries have no local office (Austria)",
+     "description": "1 hiring country has no local office (Austria)",
      "evidence_url": "https://saltmarshanalytics.example/careers",
      "detected_at": "2026-11-24T12:00:00Z",
      "countries": [
@@ -1075,7 +1075,7 @@
     {
      "id": "c696f5e6-4944-451b-a726-be23e776b886",
      "type": "new_country",
-     "description": "1 hiring countries have no local office (South Korea)",
+     "description": "1 hiring country has no local office (South Korea)",
      "evidence_url": "https://pinecrestrobotics.example/careers",
      "detected_at": "2026-11-15T12:00:00Z",
      "countries": [
@@ -1157,13 +1157,13 @@
     {
      "id": "19597b5a-a7a8-4636-aa35-df59e2aa7a5d",
      "type": "new_country",
-     "description": "3 hiring countries have no local office (Philippines, New Zealand, India)",
+     "description": "3 hiring countries have no local office (Philippines, India, New Zealand)",
      "evidence_url": "https://halcyonlearn.example/careers",
      "detected_at": "2026-12-07T12:00:00Z",
      "countries": [
       "PH",
-      "NZ",
-      "IN"
+      "IN",
+      "NZ"
      ]
     },
     {
@@ -1327,7 +1327,7 @@
     {
      "id": "59dcabd0-56fe-4fb9-abe9-e2074f199ec0",
      "type": "new_country",
-     "description": "1 hiring countries have no local office (Poland)",
+     "description": "1 hiring country has no local office (Poland)",
      "evidence_url": "https://ironbarksecurity.example/careers",
      "detected_at": "2026-11-17T12:00:00Z",
      "countries": [

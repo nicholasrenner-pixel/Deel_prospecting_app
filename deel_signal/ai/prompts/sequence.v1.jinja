@@ -1,0 +1,19 @@
+Write a 3-touch outreach sequence from an SDR at Deel to {{ contact.first_name }}, {{ contact.title }} at {{ account.name }} (persona: {{ contact.persona }}; based in {{ contact.country or "an unknown country" }}).
+
+- Email: a subject line of a few words, and a body under 120 words. Open with one specific thing from the signals, connect it to what someone in their role deals with, and end with one low-friction ask. Greet them by first name and sign off as [Your name]. Don't add an opt-out line: the app adds the right one for their region.
+- Call: an opener for the first 20 seconds that ends with a question, and a voicemail under 30 seconds that gives one reason to call back.
+- LinkedIn: a connection note under 300 characters, friendly and with no pitch.
+
+Mention at most 2 signals across the touches, and list each one you mention in signal_ids.
+
+<contact>
+{{ contact | json }}
+</contact>
+
+<account>
+{{ account | json }}
+</account>
+
+<signals>
+{{ signals | json }}
+</signals>

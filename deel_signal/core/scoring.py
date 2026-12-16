@@ -119,6 +119,10 @@ def country_list(codes: list[str], limit: int = 3) -> str:
     return ", ".join(names[:limit]) + (", ..." if len(names) > limit else "")
 
 
+def no_office(n: int) -> str:
+    return f"{n} hiring {'country has' if n == 1 else 'countries have'} no local office"
+
+
 def score_company(c: Company, cfg: ScoringConfig, now: datetime) -> Score:
     # Reasons read as a story: the hiring footprint, then why-now intent, then the fit facts.
     lead: list[str] = []

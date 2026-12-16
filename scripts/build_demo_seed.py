@@ -22,7 +22,7 @@ from uuid import UUID
 
 from deel_signal.core.compliance import lawful_basis, region_rule
 from deel_signal.core.models import Company, Contact, EnrichmentJob, FieldValue, Signal
-from deel_signal.core.scoring import country_list
+from deel_signal.core.scoring import country_list, no_office
 from deel_signal.enrichment.phone_normalize import normalize_phone
 
 ANCHOR = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)  # seed.py shifts every date to "now"
@@ -215,9 +215,9 @@ def build_company(p: dict[str, Any]) -> Company:
     if len(roles) > 1:
         sig("intl_hiring", f"{total_roles} open roles across {len(roles)} countries",
             rng.randint(2, 10), careers, sorted(roles))
-    gap = sorted(set(roles) - set(p["offices"]) - {p["hq"]}, key=lambda k: -roles[k])
+    gap = sorted(set(roles) - set(p["offices"]) - {p["hq"]}, key=lambda k: (-roles[k], k))
     if gap:
-        sig("new_country", f"{len(gap)} hiring countries have no local office "
+        sig("new_country", f"{no_office(len(gap))} "
             f"({country_list(gap)})",
             rng.randint(4, 30), careers, gap)
     if f := p.get("funding"):

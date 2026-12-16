@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from deel_signal.ai import llm as ai_llm
 from deel_signal.core import db
 from deel_signal.core.config import get_settings, read_yaml
 from deel_signal.providers.registry import (
@@ -53,7 +54,13 @@ with st.container(border=True):
             "Key in .env": p.env_var,
             "Provides": p.role,
             "Est. cost per call": p.cost,
-        } for p in status]),
+        } for p in status] + [{
+            "Provider": "Anthropic (Claude)",
+            "Status": "🟢 Connected" if ai_llm.has_key() else "⚪ Off: template drafts",
+            "Key in .env": "ANTHROPIC_API_KEY",
+            "Provides": f"Briefs, talk tracks and sequences ({settings.anthropic_model})",
+            "Est. cost per call": 0.02,
+        }]),
         hide_index=True,
         column_config={"Est. cost per call": st.column_config.NumberColumn(
             format="$%.2f", help="List-price estimate; set your contract rate in the adapter.")},

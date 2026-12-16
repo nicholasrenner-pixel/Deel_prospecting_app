@@ -20,7 +20,7 @@ from selectolax.lexbor import LexborHTMLParser as HTMLParser
 from deel_signal.collectors.base import Board, Findings, Job
 from deel_signal.collectors.locations import parse_location
 from deel_signal.core.http import Http
-from deel_signal.core.scoring import country_list
+from deel_signal.core.scoring import country_list, no_office
 
 TTL = timedelta(hours=6)
 BOARD_PATTERNS = {
@@ -219,7 +219,7 @@ class AtsJobsCollector:
                            f"roles are.")
         known = set(f.office_countries) | {f.hq_country}
         if gap := [c for c in ranked if c not in known]:
-            f.add_signal("new_country", f"{len(gap)} hiring countries have no local office "
+            f.add_signal("new_country", f"{no_office(len(gap))} "
                          f"({country_list(gap)})", board_url, countries=gap)
 
         contractors = [j for j in f.jobs if is_contractor(j)]

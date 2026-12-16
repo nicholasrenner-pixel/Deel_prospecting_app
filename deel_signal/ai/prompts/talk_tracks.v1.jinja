@@ -1,0 +1,11 @@
+Write one talk track for each of these personas at {{ account.name }}: {{ personas | join("; ") }}.
+
+For each persona give the main pain this account's signals suggest for someone in that role, a hook that ties one signal to that pain, 2 discovery questions that open up the problem rather than pitch, and 2 or 3 objections this buyer is likely to raise, each with a short, honest response that ends with a question. Base the objections on the account: if the input shows a competitor in use, include "we already use" that competitor; if they're hiring where they have no entity, include "we're setting up our own entity".
+
+<account>
+{{ account | json }}
+</account>
+
+<signals>
+{{ signals | json }}
+</signals>

@@ -34,6 +34,13 @@ page = st.navigation({
             icon=":material/contacts:",
             help="Who to call, with every field's source, confidence and verification.",
         ),
+        st.Page(
+            "app_pages/sequences.py",
+            title="Sequences",
+            icon=":material/forward_to_inbox:",
+            help="A 3-touch email, call and LinkedIn draft per contact. Edit and copy; "
+            "nothing is ever sent.",
+        ),
     ],
     "Settings": [
         st.Page(

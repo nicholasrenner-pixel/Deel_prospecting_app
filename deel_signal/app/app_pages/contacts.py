@@ -137,3 +137,7 @@ if rows := event.selection.rows:
             },
             alt=f"Provenance of every contact field for {c.full_name}.",
         )
+        st.page_link("app_pages/sequences.py", label=f"Draft outreach to {c.full_name}",
+                     icon=":material/forward_to_inbox:",
+                     query_params={"company": companies[c.company_id].domain,
+                                   "contact": str(c.id)})

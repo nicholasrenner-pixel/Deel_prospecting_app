@@ -1,4 +1,4 @@
-"""Pipeline overview: KPIs, hiring heatmap, and the top 10 accounts to call today."""
+"""Pipeline overview: KPIs, hiring heatmap, the top 10 to call today, and lookalikes."""
 
 from collections import Counter
 
@@ -7,7 +7,9 @@ import plotly.express as px
 import pycountry
 import streamlit as st
 
+from deel_signal.ai.lookalikes import lookalikes
 from deel_signal.core import db
+from deel_signal.core.models import utcnow
 from deel_signal.core.scoring import active_config, country_name, why_now
 
 st.title("Pipeline overview")
@@ -131,5 +133,41 @@ with st.container(border=True):
         },
         alt="Top 10 accounts ranked by score, with the reasons to call each one now.",
     )
+
+# --- Lookalikes ------------------------------------------------------------------------------
+like = lookalikes(companies, active_config(), utcnow())
+with st.container(border=True):
+    st.subheader("Accounts that look like your top 5")
+    st.caption("Nearest neighbours on signal vectors: each signal type at its decayed "
+               "strength, plus ICP fit. Worth a look even where the score is lower.")
+    if not like:
+        st.caption("Not enough accounts with signals to compare yet.")
+    else:
+        st.dataframe(
+            pd.DataFrame([{
+                "Open": ":material/open_in_new: Open",
+                "Account": x.company.name,
+                "Score": x.company.total_score,
+                "Looks like": x.like.name,
+                "Match": x.similarity,
+                "In common": ", ".join(x.shared),
+            } for x in like]),
+            hide_index=True,
+            column_config={
+                "Score": st.column_config.ProgressColumn(min_value=0, max_value=100,
+                                                         format="%.0f"),
+                "Match": st.column_config.NumberColumn(format="percent",
+                                                       help="Cosine similarity of the two "
+                                                       "accounts' signal vectors."),
+                "In common": st.column_config.TextColumn(width="large"),
+                "Open": st.column_config.ButtonColumn("", type="tertiary", key="open_lookalike",
+                                                      help="Open the account detail page"),
+            },
+            alt="Accounts most similar to the top 5, with what they have in common.",
+        )
+
 if click := st.session_state.get("open_account"):
     st.switch_page("app_pages/account.py", query_params={"account": companies[click.row].domain})
+if click := st.session_state.get("open_lookalike"):
+    st.switch_page("app_pages/account.py",
+                   query_params={"account": like[click.row].company.domain})

@@ -15,8 +15,8 @@ run:  ## start the app at http://localhost:8501
 test:
 	uv run pytest -q
 
-lint:  ## ruff everywhere, mypy --strict on core/
-	uv run ruff check . && uv run mypy deel_signal/core
+lint:  ## ruff everywhere, mypy --strict on core/ and ai/
+	uv run ruff check . && uv run mypy deel_signal/core deel_signal/ai
 
 seed-json:  ## regenerate deel_signal/data/demo_seed.json from scripts/build_demo_seed.py
 	uv run python scripts/build_demo_seed.py

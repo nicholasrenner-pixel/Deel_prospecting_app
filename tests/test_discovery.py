@@ -275,7 +275,7 @@ def test_providers_page_save_order(seeded_db: Path) -> None:
     at.switch_page("app_pages/providers.py").run()
     assert not at.exception
     keys = at.dataframe[0].value
-    assert list(keys["Status"]) == ["⚪ Off: no API key"] * 3
+    assert list(keys["Status"]) == ["⚪ Off: no API key"] * 3 + ["⚪ Off: template drafts"]
     at.multiselect(key="p_order").set_value(["hunter", "apollo"]).run()
     next(b for b in at.button if b.label == "Save waterfall").click().run()
     from deel_signal.providers.registry import active_providers_config
