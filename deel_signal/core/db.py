@@ -64,10 +64,16 @@ def save_company(c: Company) -> None:
                            data=c.model_dump(mode="json")))
 
 
-def list_companies() -> list[Company]:
+def list_companies(market_only: bool = False) -> list[Company]:
+    """market_only: just the companies the rep prospects (ONLY_HQ_COUNTRY). Compliance work
+    (retention, data subject requests) always sees every company."""
     with session() as s:
         rows = s.exec(select(CompanyRow).order_by(CompanyRow.total_score.desc()))  # type: ignore[attr-defined]
-        return [Company.model_validate(r.data) for r in rows]
+        companies = [Company.model_validate(r.data) for r in rows]
+    if market_only:
+        settings = get_settings()
+        companies = [c for c in companies if settings.in_market(c.hq_country)]
+    return companies
 
 
 def get_company(company_id: UUID) -> Company | None:

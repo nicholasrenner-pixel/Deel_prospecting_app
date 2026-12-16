@@ -33,7 +33,7 @@ def email_check(c: Contact) -> str:
 
 st.title("Contacts")
 contacts = db.list_contacts()
-companies = {c.id: c for c in db.list_companies()}
+companies = {c.id: c for c in db.list_companies(market_only=True)}
 if not contacts:
     st.info("Run `make demo`, or discover an account with a contact provider configured.",
             title="No contacts yet", icon=":material/inbox:")

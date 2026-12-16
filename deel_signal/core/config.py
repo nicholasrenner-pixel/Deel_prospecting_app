@@ -41,7 +41,17 @@ class Settings(BaseSettings):
     crawl_seconds_per_request: float = 2.0
     max_concurrent_domains: int = 5
     retention_days: int = 90
+    # Prospect only companies headquartered in this country (ISO-2). Empty = every country.
+    only_hq_country: str = "US"
     demo_stage_latency: float = 0.6  # seconds per stage when replaying a fictional .example domain
+
+    @property
+    def market(self) -> str | None:
+        return self.only_hq_country.strip().upper() or None
+
+    def in_market(self, hq_country: str | None) -> bool:
+        """Unknown HQ counts as outside a market: "only the US" means a confirmed US HQ."""
+        return self.market is None or hq_country == self.market
 
     @property
     def user_agent(self) -> str:

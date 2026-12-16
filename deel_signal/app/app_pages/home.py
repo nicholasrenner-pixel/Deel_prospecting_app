@@ -14,7 +14,7 @@ from deel_signal.core.scoring import active_config, country_name, why_now
 
 st.title("Pipeline overview")
 
-companies = db.list_companies()
+companies = db.list_companies(market_only=True)
 if not companies:
     st.info(
         "Run `make demo` to load the fictional demo dataset.",
@@ -23,7 +23,7 @@ if not companies:
     )
     st.stop()
 
-contacts = db.list_contacts()
+contacts = [p for p in db.list_contacts() if p.company_id in {c.id for c in companies}]
 jobs = db.list_jobs()
 cfg = active_config()
 

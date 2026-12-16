@@ -28,7 +28,7 @@ def md(text: str) -> str:
     return text.replace("$", r"\$")  # a bare $ starts LaTeX in Streamlit markdown
 
 
-companies = db.list_companies()
+companies = db.list_companies(market_only=True)
 if not companies:
     st.title("Account detail")
     st.info("Run `make demo` or discover a domain first.", title="No accounts yet",

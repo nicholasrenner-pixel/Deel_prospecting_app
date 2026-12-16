@@ -51,7 +51,7 @@ st.caption("Move a weight and the ranking updates right away. The rest of the ap
 
 saved = active_config()
 defaults = load_config(get_settings().scoring_config)
-companies = db.list_companies()
+companies = db.list_companies(market_only=True)
 
 weights, preview = st.columns([2, 3], gap="large")
 with weights:

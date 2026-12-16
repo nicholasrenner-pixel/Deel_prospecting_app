@@ -6,6 +6,7 @@ import streamlit as st
 from deel_signal.ai import llm as ai_llm
 from deel_signal.core import db
 from deel_signal.core.config import get_settings, read_yaml, save_demo_mode
+from deel_signal.core.scoring import country_name
 from deel_signal.providers.registry import (
     ADAPTERS,
     ProvidersConfig,
@@ -53,6 +54,10 @@ with st.container(border=True):
     else:
         st.caption("Off: only providers with a key are used. Fictional `.example` domains get "
                    "no contacts, and ICP search needs an Apollo key.")
+    if settings.market:
+        st.caption(f"Market: companies headquartered in {country_name(settings.market)} only. "
+                   "Others are skipped before any contact lookup is paid for. Set "
+                   "`ONLY_HQ_COUNTRY` in `.env` (empty for every country).")
 
 status = provider_status()
 with st.container(border=True):

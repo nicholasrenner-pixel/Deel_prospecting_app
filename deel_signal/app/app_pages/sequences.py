@@ -14,7 +14,7 @@ st.title("Sequences")
 st.caption("Deel Signal never sends anything. Copy each touch into your own email, dialer or "
            "LinkedIn, using the copy icon at the top right of each box.")
 
-companies = [c for c in db.list_companies() if db.list_contacts(c.id)]
+companies = [c for c in db.list_companies(market_only=True) if db.list_contacts(c.id)]
 if not companies:
     st.info("No contacts yet. Contacts come only from licensed providers: run `make demo`, or "
             "add a provider key and discover an account.", icon=":material/inbox:")

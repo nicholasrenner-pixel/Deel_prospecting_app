@@ -152,8 +152,12 @@ with by_icp, st.form("icp"):
     st.caption("Finds companies through a licensed company database (Apollo with a key; the "
                "fictional demo companies in demo mode), then runs each through discovery.")
     emp = st.slider("Employees", 10, 10000, (icp.employee_min, icp.employee_max), step=10)
-    hq = st.multiselect("HQ country", sorted(c.alpha_2 for c in pycountry.countries),
-                        format_func=country_name, placeholder="Any country")
+    if settings.market:
+        hq = [settings.market]
+        st.caption(f"HQ: {country_name(settings.market)} only (ONLY_HQ_COUNTRY in .env).")
+    else:
+        hq = st.multiselect("HQ country", sorted(c.alpha_2 for c in pycountry.countries),
+                            format_func=country_name, placeholder="Any country")
     industries = st.multiselect("Industry", icp.target_industries, accept_new_options=True,
                                 placeholder="Any industry")
     limit = st.slider("Companies to find", 1, MAX_DOMAINS, 10)

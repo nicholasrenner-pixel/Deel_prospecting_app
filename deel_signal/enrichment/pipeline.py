@@ -26,7 +26,13 @@ from deel_signal.core.config import Settings, get_settings
 from deel_signal.core.dedupe import is_demo_domain, merge_fields, same_person
 from deel_signal.core.http import Http
 from deel_signal.core.models import Company, Contact, EnrichmentJob, Signal, utcnow
-from deel_signal.core.scoring import ScoringConfig, active_config, apply_score, contact_score
+from deel_signal.core.scoring import (
+    ScoringConfig,
+    active_config,
+    apply_score,
+    contact_score,
+    country_name,
+)
 from deel_signal.enrichment.email_verify import verify_email
 from deel_signal.enrichment.personas import classify_persona, seniority_of
 from deel_signal.enrichment.phone_normalize import normalize_phone
@@ -71,7 +77,10 @@ async def discover(
     *,
     http: Http | None = None,
     collectors: list[Collector] | None = None,
+    hq_hints: dict[str, str] | None = None,
 ) -> list[DiscoveryResult]:
+    """hq_hints: HQ countries a company search already found, with a source. A hint is the
+    starting HQ; collectors only fill the HQ in when it is still unknown."""
     settings = get_settings()
     check_crawler_contact(settings, domains)
     chain = collectors if collectors is not None else default_collectors(settings)
@@ -80,7 +89,8 @@ async def discover(
 
     async def one(domain: str) -> DiscoveryResult:
         async with limit:
-            return await enrich_domain(domain, client, chain, on_update)
+            return await enrich_domain(domain, client, chain, on_update,
+                                       (hq_hints or {}).get(domain))
 
     try:
         return list(await asyncio.gather(*(one(d) for d in domains)))
@@ -90,7 +100,7 @@ async def discover(
 
 
 async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
-                        on_update: UpdateFn) -> DiscoveryResult:
+                        on_update: UpdateFn, hq_hint: str | None = None) -> DiscoveryResult:
     stages = stage_names(collectors)
     job = EnrichmentJob(domain=domain, status="running", stages=dict.fromkeys(stages, "pending"))
 
@@ -101,7 +111,7 @@ async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
 
     with structlog.contextvars.bound_contextvars(request_id=str(job.id), domain=domain):
         db.save_job(job)
-        f = Findings(domain=domain, website=f"https://{domain}/")
+        f = Findings(domain=domain, website=f"https://{domain}/", hq_country=hq_hint)
         if is_demo_domain(domain):
             company = await _replay(domain, job, [c.name for c in collectors], mark)
             if company is None:
@@ -115,6 +125,9 @@ async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
         else:
             await _collect(f, http, collectors, job, mark)
             company = to_company(f, db.get_company_by_domain(domain), clean=not job.errors)
+
+        if not get_settings().in_market(company.hq_country):
+            return _out_of_market(company, job, mark, f.notes)
 
         people, notes = await _find_contacts(company, f, http, job, mark)
         f.notes += notes
@@ -133,6 +146,26 @@ async def enrich_domain(domain: str, http: Http, collectors: list[Collector],
                  f"{len(company.signals)} signals, {len(f.jobs)} jobs, {len(contacts)} contacts, "
                  f"${job.cost_usd:.2f} on data", request_id=str(job.id))
         return DiscoveryResult(domain=domain, job=job, company=company, notes=f.notes)
+
+
+def _out_of_market(company: Company, job: EnrichmentJob, mark: Callable[[str, str], None],
+                   notes: list[str]) -> DiscoveryResult:
+    """Outside ONLY_HQ_COUNTRY: stop before any contact lookup is paid for, and store nothing."""
+    market = country_name(get_settings().market or "")
+    where = (f"is headquartered in {country_name(company.hq_country)}" if company.hq_country
+             else "doesn't publish its headquarters")
+    note = (f"Skipped: {company.domain} {where}, and only companies headquartered in {market} "
+            "are prospected (ONLY_HQ_COUNTRY in .env). No contacts were looked up and nothing "
+            "was saved.")
+    for stage in (PROVIDERS, VERIFY):
+        mark(stage, "skipped")
+    job.status = "done"
+    job.finished_at = utcnow()
+    mark(SCORE, f"skipped: HQ outside {market}")
+    hq = company.hq_country or "unknown"
+    db.audit("enrich", "pipeline", f"{company.domain}: skipped, HQ {hq} is outside {market}",
+             request_id=str(job.id))
+    return DiscoveryResult(domain=company.domain, job=job, notes=[*notes, note])
 
 
 async def _collect(f: Findings, http: Http, collectors: list[Collector], job: EnrichmentJob,

@@ -292,3 +292,45 @@ def test_icp_search_runs_discovery_in_demo_mode(seeded_db: Path) -> None:
     hq_us = {c.name for c in db.list_companies() if c.hq_country == "US"
              and c.employee_count and 50 <= c.employee_count <= 2000}
     assert set(results["Account"]) <= hq_us and len(results) > 0
+
+
+async def test_company_outside_the_market_is_skipped_before_contacts(
+        site: respx.Router, http: Http, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "sdr@example.org")
+    monkeypatch.setenv("ONLY_HQ_COUNTRY", "US")
+    get_settings.cache_clear()
+    with site:
+        [r] = await discover(["acmewidgets.io"], http=http)  # HQ London on its own site
+    assert r.company is None and r.job.status == "done"
+    assert r.job.stages["providers"] == "skipped"
+    assert r.job.stages["score"] == "skipped: HQ outside United States"
+    assert any("headquartered in United Kingdom" in n for n in r.notes)
+    assert db.list_companies() == [] and db.list_contacts() == []
+
+
+async def test_hq_hint_from_a_company_search_keeps_a_us_company(
+        site: respx.Router, http: Http, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "sdr@example.org")
+    monkeypatch.setenv("ONLY_HQ_COUNTRY", "US")
+    get_settings.cache_clear()
+    with site:
+        [r] = await discover(["acmewidgets.io"], http=http, hq_hints={"acmewidgets.io": "US"})
+    assert r.company is not None and r.company.hq_country == "US"
+    gap = next(s for s in r.company.signals if s.type == "new_country" and s.countries)
+    assert "US" not in gap.countries  # hiring abroad from a US HQ is the EOR signal
+
+
+def test_pages_show_only_market_companies(seeded_db: Path,
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ONLY_HQ_COUNTRY", "US")
+    get_settings.cache_clear()
+    market = db.list_companies(market_only=True)
+    assert market and {c.hq_country for c in market} == {"US"}
+    assert len(db.list_companies()) == 25  # compliance and retention still see everyone
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    assert at.metric[0].value == str(len(market))  # "Accounts found"
+    at.switch_page("app_pages/contacts.py").run()
+    assert not at.exception
+    shown = set(at.dataframe[0].value["Account"])
+    assert shown and shown <= {c.name for c in market}

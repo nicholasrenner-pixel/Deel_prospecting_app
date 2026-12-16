@@ -21,6 +21,7 @@ def tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     for key in ("APOLLO_API_KEY", "HUNTER_API_KEY", "PDL_API_KEY", "ANTHROPIC_API_KEY"):
         monkeypatch.setenv(key, "")  # a real key in .env must never reach a test
     monkeypatch.setenv("CRAWLER_CONTACT_EMAIL", "")  # tests opt in explicitly
+    monkeypatch.setenv("ONLY_HQ_COUNTRY", "")  # every country; the market tests opt in
     get_settings.cache_clear()
     yield db_path
     get_settings.cache_clear()
