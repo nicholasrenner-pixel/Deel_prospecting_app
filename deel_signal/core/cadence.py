@@ -6,14 +6,14 @@ from __future__ import annotations
 import importlib.resources
 from datetime import date, datetime, time, timedelta
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, NamedTuple
 from zoneinfo import ZoneInfo
 
 import holidays
 from pydantic import BaseModel
 
 from deel_signal.core.config import ROOT, read_yaml
-from deel_signal.core.models import Company, Contact, Outcome, TouchChannel
+from deel_signal.core.models import AccountState, Company, Contact, Outcome, TouchChannel
 
 SDR_PATH = ROOT / "config" / "sdr.yaml"
 Window = Literal["best", "business", "closed", "unknown"]
@@ -112,6 +112,37 @@ def window(local: datetime | None) -> Window:
     if any(a <= t < b for a, b in cfg.best):
         return "best"
     return "business" if cfg.business[0] <= t < cfg.business[1] else "closed"
+
+
+class QueueItem(NamedTuple):
+    contact: Contact
+    company: Company
+    local: datetime | None  # the person's local time now
+    window: Window
+
+
+WINDOW_ORDER: dict[Window, int] = {"best": 0, "business": 1, "unknown": 2, "closed": 3}
+WORKABLE = {"New", "Contacted", "Working"}
+
+
+def call_queue(companies: list[Company], contacts: list[Contact],
+               states: dict[str, AccountState], now: datetime) -> list[QueueItem]:
+    """People to call: at accounts still being worked (not nurture, disqualified or booked) and
+    not on the suppression list. Best window first, then account score, then contact score."""
+    by_id = {c.id: c for c in companies}
+    items = []
+    for p in contacts:
+        c = by_id.get(p.company_id)
+        if c is None or p.do_not_contact or c.temperature in ("NURTURE", "DISQUALIFIED"):
+            continue
+        state = states.get(c.domain)
+        if (state.status if state else "New") not in WORKABLE:
+            continue
+        zone = contact_zone(p, c)
+        local = now.astimezone(zone) if zone else None
+        items.append(QueueItem(p, c, local, window(local)))
+    return sorted(items, key=lambda i: (WINDOW_ORDER[i.window], -i.company.total_score,
+                                        -i.contact.contact_score, i.contact.full_name))
 
 
 def is_business_day(d: date, country: str | None) -> bool:

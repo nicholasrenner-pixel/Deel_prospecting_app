@@ -64,6 +64,12 @@ PAGES = {
             help="Who to call, with every field's source, confidence and verification.",
         ),
         st.Page(
+            "app_pages/call_mode.py",
+            title="Call mode",
+            icon=":material/call:",
+            help="One person at a time in call-window order. Log each call with one key.",
+        ),
+        st.Page(
             "app_pages/sequences.py",
             title="Sequences",
             icon=":material/forward_to_inbox:",

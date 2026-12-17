@@ -83,6 +83,25 @@ with st.container(horizontal=True):
         help="Provider API cost across every enrichment job.",
     )
 
+# --- Follow-ups due: the cadence and renewal tasks that are due or overdue ---------------------
+today = utcnow().date()
+names = {c.domain: c.name for c in companies}
+due = [t for t in db.list_tasks() if t.due <= today and t.domain in names]
+with st.container(border=True):
+    st.subheader("Follow-ups due today", help="Logging the first touch on a person schedules "
+                 "the rest of the cadence. Locked-in accounts get a reminder before renewal.")
+    if not due:
+        st.caption("Nothing due today.")
+    for t in due[:12]:
+        when = (f":red-badge[Overdue {(today - t.due).days} d]" if t.due < today
+                else ":blue-badge[Today]")
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.markdown(f"{when} {md(t.title)} at **{md(names[t.domain])}**")
+            st.page_link(ACCOUNT_PAGE, label="Open", icon=":material/arrow_forward:",
+                         query_params={"account": t.domain})
+    if len(due) > 12:
+        st.caption(f"And {len(due) - 12} more.")
+
 # --- Where accounts are headquartered (US map) -----------------------------------------------
 by_state: dict[str, list[str]] = {}
 for c in companies:

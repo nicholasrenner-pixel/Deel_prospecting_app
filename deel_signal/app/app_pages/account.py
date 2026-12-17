@@ -12,10 +12,18 @@ from deel_signal.ai import briefs, talk_tracks
 from deel_signal.app import ai_view
 from deel_signal.app.ai_view import cited
 from deel_signal.app.ui import heat_pill, score_ring, show_battlecard, temp_badge
-from deel_signal.core import db, workflow
+from deel_signal.core import cadence, db, workflow
 from deel_signal.core.battlecards import card_for
 from deel_signal.core.facts import product
-from deel_signal.core.models import AccountStatus, Company, RedFlag, utcnow
+from deel_signal.core.models import (
+    HANDOFF_REQUIRED,
+    AccountStatus,
+    Company,
+    Contact,
+    Handoff,
+    RedFlag,
+    utcnow,
+)
 from deel_signal.core.routing import Routing
 from deel_signal.core.scoring import (
     DQ_REASON_LABELS,
@@ -132,8 +140,36 @@ state = db.get_state(c.domain)
 statuses = [s for s in get_args(AccountStatus) if s != "Disqualified"]
 
 
+HANDOFF_FIELDS = {"pain": "Pain", "impact": "Impact",
+                  "current_process": "Current vendor or process", "timeline": "Timeline",
+                  "decision_process": "Decision process",
+                  "stakeholders": "Stakeholders (optional)"}
+HANDOFF_TEXT = list(HANDOFF_FIELDS)
+
+
 def _save_status(domain: str, key: str) -> None:
-    workflow.set_status(domain, st.session_state[key])
+    try:
+        workflow.set_status(domain, st.session_state[key])
+    except ValueError as e:  # "Meeting booked" without a complete AE handoff
+        st.session_state[key] = db.get_state(domain).status
+        st.session_state["status_error"] = str(e)
+
+
+def _save_handoff(domain: str) -> None:
+    k = f"handoff_{domain}_"
+    workflow.save_handoff(domain, Handoff(
+        **{f: st.session_state[k + f].strip() for f in HANDOFF_TEXT},
+        next_step=st.session_state[k + "next_step"]))
+    st.toast("Handoff saved.", icon=":material/check:")
+
+
+def _log_touch(domain: str, people: dict[str, Contact]) -> None:
+    k = f"touch_{domain}_"
+    person = people.get(st.session_state[k + "who"])
+    workflow.log_touch(domain, person.id if person else None, st.session_state[k + "channel"],
+                       st.session_state[k + "outcome"], st.session_state[k + "note"])
+    st.session_state[k + "note"] = ""
+    st.toast("Touch logged.", icon=":material/check:")
 
 
 def _save_flags(domain: str) -> None:
@@ -191,8 +227,63 @@ with st.container(border=True):
                       on_click=_save_flags, args=(c.domain,))
         if err := st.session_state.pop("flag_error", None):
             st.error(err, icon=":material/error:")
+        if err := st.session_state.pop("status_error", None):
+            st.error(err, icon=":material/assignment_late:")
     for t in db.list_tasks(c.domain):
         st.markdown(f":material/event: Follow-up due **{t.due:%b %d, %Y}**: {md(t.title)}")
+
+# --- Working the account: handoff, notes, touches -------------------------------------------
+people = {f"{p.full_name}, {p.title}": p for p in db.list_contacts(c.id)}
+touches = db.list_touches(c.domain)
+with st.container(border=True):
+    h = state.handoff
+    handoff_tab, notes_tab, touches_tab = st.tabs([
+        f"AE handoff ({len(HANDOFF_REQUIRED) - len(h.missing())}/{len(HANDOFF_REQUIRED)})",
+        "Research notes", f"Touches ({len(touches)})"])
+    with handoff_tab:
+        st.progress(h.completeness(), text="Required for \"Meeting booked\": " + (
+            "complete" if not h.missing() else
+            "missing " + ", ".join(workflow.HANDOFF_LABEL[f] for f in h.missing())))
+        k = f"handoff_{c.domain}_"
+        with st.form(f"handoff_form_{c.domain}", border=False):
+            a, b = st.columns(2)
+            for col, f in zip([a, b, a, b, a, b], HANDOFF_TEXT, strict=True):
+                col.text_area(HANDOFF_FIELDS[f], value=getattr(h, f), key=k + f, height=80,
+                              max_chars=600)
+            b.date_input("Next step", value=h.next_step, key=k + "next_step",
+                         format="YYYY-MM-DD", help="The date of the booked meeting or call.")
+            st.form_submit_button("Save handoff", icon=":material/save:",
+                                  on_click=_save_handoff, args=(c.domain,))
+    with notes_tab:
+        notes = st.text_area("Research notes", value=state.notes, height=160, max_chars=5000,
+                             key=f"notes_{c.domain}", label_visibility="collapsed",
+                             placeholder="What you found: three facts in three minutes.")
+        if notes.strip() != state.notes:
+            st.button("Save notes", icon=":material/save:", key=f"save_notes_{c.domain}",
+                      on_click=workflow.save_notes, args=(c.domain, notes))
+    with touches_tab:
+        if not people:
+            st.caption("No contacts yet, so touches are logged against the account.")
+        k = f"touch_{c.domain}_"
+        with st.form(f"touch_form_{c.domain}", border=False):
+            a, b, d = st.columns(3)
+            a.selectbox("Who", list(people) or ["Account"], key=k + "who")
+            b.selectbox("Channel", ["call", "email", "linkedin"], key=k + "channel",
+                        format_func=str.title)
+            d.selectbox("Outcome", list(cadence.OUTCOME_LABEL), key=k + "outcome",
+                        format_func=cadence.OUTCOME_LABEL.__getitem__)
+            st.text_input("Note", key=k + "note", max_chars=500,
+                          placeholder="Optional, e.g. who to ask for next time")
+            st.form_submit_button("Log touch", icon=":material/add_task:",
+                                  on_click=_log_touch, args=(c.domain, people))
+        st.caption("Logging records what you did. The app never calls, emails or messages "
+                   "anyone. The first touch on a person schedules the rest of the cadence.")
+        by_id = {p.id: p.full_name for p in people.values()}
+        for t in reversed(touches):
+            who = by_id.get(t.contact_id, "Erased contact" if t.contact_id is None else "")
+            st.markdown(f":gray-badge[{t.at:%b %d}] Step {t.step} {t.channel}: "
+                        f"**{cadence.OUTCOME_LABEL[t.outcome]}**" + (f", {md(who)}" if who else "")
+                        + (f". {md(t.note)}" if t.note else ""))
 
 # --- Why now brief --------------------------------------------------------------------------
 NO_SIGNALS = ("No positive buying signal yet, so there is nothing to ground it on. Re-run "
