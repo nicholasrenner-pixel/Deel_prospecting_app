@@ -76,6 +76,12 @@ PAGES = {
             help="A 3-touch email, call and LinkedIn draft per contact. Edit and copy; "
             "nothing is ever sent.",
         ),
+        st.Page(
+            "app_pages/analytics.py",
+            title="Analytics",
+            icon=":material/insights:",
+            help="Activity against goals, and which signals, people and steps book meetings.",
+        ),
     ],
     "Settings": [
         st.Page(

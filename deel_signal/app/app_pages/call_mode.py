@@ -8,7 +8,7 @@ import streamlit as st
 from deel_signal.ai import briefs, sequences
 from deel_signal.app.ai_view import md
 from deel_signal.app.ui import heat_pill, show_battlecard
-from deel_signal.core import cadence, db, workflow
+from deel_signal.core import cadence, db, metrics, workflow
 from deel_signal.core.battlecards import card_for
 from deel_signal.core.cadence import CALL_OUTCOMES, OUTCOME_LABEL, WINDOW_LABEL, QueueItem
 from deel_signal.core.models import Outcome, utcnow
@@ -55,6 +55,10 @@ states = db.list_states()
 items = cadence.call_queue(companies, db.list_contacts(), states, utcnow())
 due_today = [t for t in db.list_tasks() if t.kind == "cadence_step" and t.channel == "call"
              and t.due <= utcnow().date()]
+a, goals = metrics.activity(db.list_touches(), utcnow().date()), cadence.sdr_config().goals
+st.caption(f":material/flag: Today: {a.dials_today} of {goals.daily_dials} dials, "
+           f"{a.conversations_today} of {goals.daily_conversations} conversations. "
+           f"This week: {a.meetings_week} of {goals.weekly_meetings} meetings.")
 if due_today:
     st.caption(f":material/event: {len(due_today)} cadence call(s) due today or overdue. "
                "They're in the queue below.")
