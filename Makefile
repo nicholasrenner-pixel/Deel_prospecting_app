@@ -13,7 +13,7 @@ run:  ## start the app at http://localhost:8501
 	uv run streamlit run $(APP)
 
 test:
-	uv run pytest -q
+	uv run pytest -q -n auto
 
 lint:  ## ruff everywhere, mypy --strict on core/ and ai/
 	uv run ruff check . && uv run mypy deel_signal/core deel_signal/ai
