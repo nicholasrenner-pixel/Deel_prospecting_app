@@ -39,7 +39,8 @@ def test_full_icp_fit() -> None:
 
 def test_no_fit_scores_zero_with_no_reasons() -> None:
     s = score_company(company(employee_count=10), CFG, NOW)
-    assert s == (0, 0, 0, [])
+    assert (s.icp, s.intent, s.total, s.raw, s.reasons) == (0, 0, 0, 0, [])
+    assert s.temperature == "COLD"
     blank = apply_score(company(), CFG, NOW)
     assert headline(blank) == "Score 0/100. No ICP fit or buying signals found yet."
 
@@ -82,3 +83,17 @@ def test_contact_score_prefers_verified_senior_buyers() -> None:
     founder = Contact(company_id=cid, full_name="C", title="CEO", persona="Founder/CEO",
                       seniority="C-level", work_email=fv, business_phone=fv, linkedin_url=fv)
     assert contact_score(founder, CFG, 20) > contact_score(founder, CFG, 400)
+
+
+def test_normalize_rounds_half_up_and_clamps() -> None:
+    from deel_signal.core.scoring import normalize
+    assert normalize(74.5) == 75  # Python's round() would give 74 and drop a HOT account
+    assert normalize(74.4) == 74
+    assert normalize(-12) == 0
+    assert normalize(130) == 100
+
+
+def test_temperature_thresholds() -> None:
+    from deel_signal.core.scoring import temperature
+    assert [temperature(t, CFG) for t in (100, 75, 74, 45, 44, 0)] == \
+        ["HOT", "HOT", "WARM", "WARM", "COLD", "COLD"]

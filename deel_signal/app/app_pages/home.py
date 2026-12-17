@@ -98,6 +98,7 @@ top = pd.DataFrame(
             "Open": ":material/open_in_new: Open",
             "Account": c.name,
             "Score": c.total_score,
+            "Temperature": c.temperature,
             "ICP fit": c.icp_score,
             "Intent": c.intent_score,
             "Why now": why_now(c, 3),
@@ -111,7 +112,9 @@ top = pd.DataFrame(
 )
 with st.container(border=True):
     st.subheader("Top 10 accounts to call today")
-    st.caption("Ranked by total score: ICP fit (0-50) plus time-decayed intent (0-50).")
+    t = cfg.temperature
+    st.caption("Ranked by total score: ICP fit (0-50) plus time-decayed intent (0-50). "
+               f"HOT at {t.hot:g}+, WARM at {t.warm:g}+, COLD below.")
     st.dataframe(
         top,
         hide_index=True,

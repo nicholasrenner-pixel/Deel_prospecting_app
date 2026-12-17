@@ -26,6 +26,12 @@ intent:
 
 high_intent_threshold: 25
 
+# Temperature from the total score (0-100): HOT at `hot` or more, WARM at `warm` or more,
+# COLD below. NURTURE and DISQUALIFIED come from red flags, not from the score.
+temperature:
+  hot: 75
+  warm: 45
+
 contact:
   persona_priority:
     CHRO/VP People: 1.0

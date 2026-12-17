@@ -32,6 +32,7 @@ SignalType = Literal[
     "contractor_heavy",
     "compliance_event",
 ]
+Temperature = Literal["HOT", "WARM", "COLD", "NURTURE", "DISQUALIFIED"]
 JobStatus = Literal["queued", "running", "done", "partial", "failed"]
 VerifyStatus = Literal["valid", "risky", "invalid"]
 
@@ -88,7 +89,9 @@ class Company(BaseModel):
     competitor_in_use: str | None = None  # Remote, Rippling, Oyster, Papaya Global, ...
     icp_score: float = 0.0
     intent_score: float = 0.0
-    total_score: float = 0.0
+    total_score: float = 0.0  # 0-100: raw_score / maximum * 100, rounded and clamped
+    raw_score: float = 0.0  # ICP + intent points before normalizing
+    temperature: Temperature = "COLD"
     score_explanation: list[str] = []
     signals: list[Signal] = []
 
@@ -218,6 +221,14 @@ class HttpCacheRow(SQLModel, table=True):
     content_type: str = ""
     final_url: str = ""
     body: str = ""
+
+
+class MetaRow(SQLModel, table=True):
+    """Small key-value facts about the database itself, e.g. which migrations have run."""
+
+    key: str = SQLField(primary_key=True)
+    value: str = ""
+    at: datetime = SQLField(default_factory=utcnow)
 
 
 class AuditLog(SQLModel, table=True):

@@ -13,7 +13,7 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
-from deel_signal.core import db
+from deel_signal.core import db, migrate
 from deel_signal.core.config import configure_logging, get_settings
 from deel_signal.core.models import Company, Contact, EnrichmentJob, FieldValue, utcnow
 from deel_signal.core.scoring import active_config, rescore_all
@@ -66,6 +66,7 @@ def main() -> None:
     for j in seed.jobs:
         db.save_job(j)
     rescore_all(active_config(), now)
+    migrate.mark_all_applied()
     detail = (f"Loaded {len(seed.companies)} fictional companies, {len(seed.contacts)} contacts, "
               f"{len(seed.jobs)} jobs")
     db.audit("seed", "demo_seed", detail)

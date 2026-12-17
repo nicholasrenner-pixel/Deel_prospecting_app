@@ -8,11 +8,13 @@ import streamlit as st
 from deel_signal.ai import briefs, talk_tracks
 from deel_signal.app import ai_view
 from deel_signal.app.ai_view import cited
+from deel_signal.app.ui import temp_badge
 from deel_signal.core import db
 from deel_signal.core.models import Company, utcnow
 from deel_signal.core.scoring import (
     ICP_MAX,
     INTENT_MAX,
+    MAX_POSSIBLE,
     SIGNAL_LABELS,
     active_config,
     country_list,
@@ -64,6 +66,10 @@ with score_col, st.container(border=True, height="stretch"):
     ))
     gauge.update_layout(margin={"l": 20, "r": 20, "t": 10, "b": 0}, height=180)
     st.plotly_chart(gauge, alt=f"Gauge showing a score of {c.total_score:.0f} out of 100.")
+    t = cfg.temperature
+    st.markdown(f"{temp_badge(c.temperature)} HOT at {t.hot:g}+, WARM at {t.warm:g}+",
+                help=f"{c.raw_score:g} of {MAX_POSSIBLE:g} possible points, as a score out of "
+                "100.")
     with st.container(horizontal=True):
         st.metric("ICP fit", f"{c.icp_score:.0f} / {ICP_MAX:.0f}")
         st.metric("Intent", f"{c.intent_score:.0f} / {INTENT_MAX:.0f}",

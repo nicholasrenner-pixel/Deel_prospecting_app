@@ -20,6 +20,7 @@ from deel_signal.core.models import (
     Seniority,
     Signal,
     SignalType,
+    Temperature,
     utcnow,
 )
 
@@ -74,21 +75,40 @@ class ContactConfig(BaseModel):
     seniority: dict[Seniority, float]
 
 
+class TemperatureConfig(BaseModel):
+    hot: float = 75
+    warm: float = 45
+
+
 class ScoringConfig(BaseModel):
     icp: IcpConfig
     intent: dict[SignalType, IntentRule]
     high_intent_threshold: float
     contact: ContactConfig
+    temperature: TemperatureConfig = TemperatureConfig()
 
 
 class Score(NamedTuple):
     icp: float
     intent: float
-    total: float
+    total: float  # 0-100
     reasons: list[str]
+    raw: float  # points before normalizing
+    temperature: Temperature
 
 
 ICP_MAX = INTENT_MAX = 50.0
+MAX_POSSIBLE = ICP_MAX + INTENT_MAX
+
+
+def normalize(raw: float) -> float:
+    """raw / MAX_POSSIBLE * 100, rounded half up (74.5 is 75, not Python's 74) and clamped."""
+    return float(min(100, max(0, math.floor(raw / MAX_POSSIBLE * 100 + 0.5))))
+
+
+def temperature(total: float, cfg: ScoringConfig) -> Temperature:
+    t = cfg.temperature
+    return "HOT" if total >= t.hot else "WARM" if total >= t.warm else "COLD"
 
 
 def load_config(path: Path) -> ScoringConfig:
@@ -173,14 +193,17 @@ def score_company(c: Company, cfg: ScoringConfig, now: datetime) -> Score:
     intent = min(INTENT_MAX, sum(p for p, _ in best.values()))
 
     icp = min(ICP_MAX, icp)
-    return Score(round(icp, 1), round(intent, 1), round(icp + intent, 1),
-                 lead + intent_reasons + fit)
+    raw = round(icp + intent, 1)
+    total = normalize(raw)
+    return Score(round(icp, 1), round(intent, 1), total, lead + intent_reasons + fit, raw,
+                 temperature(total, cfg))
 
 
 def apply_score(c: Company, cfg: ScoringConfig, now: datetime) -> Company:
     s = score_company(c, cfg, now)
     return c.model_copy(update={"icp_score": s.icp, "intent_score": s.intent,
-                                "total_score": s.total, "score_explanation": s.reasons})
+                                "total_score": s.total, "raw_score": s.raw,
+                                "temperature": s.temperature, "score_explanation": s.reasons})
 
 
 def why_now(c: Company, n: int = 3) -> str:
