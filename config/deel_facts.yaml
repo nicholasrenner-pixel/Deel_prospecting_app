@@ -1,0 +1,100 @@
+# Every claim the app makes about Deel: product descriptions, pitches and figures.
+# Briefs, talk tracks, sequences, routing and battlecards read from here, and nowhere else.
+#
+# Rules (tests/test_deel_facts.py enforces them):
+# - Every entry has a source_url on deel.com and a last_verified date.
+# - A figure is quoted as Deel publishes it ("130+"), never rounded or combined.
+# - Anything that can't be sourced stays out, or carries `todo: verify on deel.com`, which
+#   keeps it out of every prompt and template until someone checks it.
+#
+# Checked against deel.com on 2026-12-17. Pages change: re-check before you rely on a number.
+# Not used, because deel.com doesn't publish it: a count of owned entities (Deel gives a
+# country count), "Deel Shield" as a product name (the page is now "Contractor of Record"),
+# and any flat entity-setup cost (Deel's blog estimates range from $3.5k to $128k by country).
+
+facts:
+  platform_countries:
+    claim: Deel's platform covers hiring, paying and managing teams in 150+ countries.
+    quote: "Hire, pay, and manage teams in 150+ countries"
+    source_url: https://www.deel.com/
+    last_verified: 2026-12-17
+  eor_countries:
+    claim: Deel's EOR offers full legal employment in 130+ countries.
+    quote: "EOR: Full legal employment in 130+ countries globally"
+    source_url: https://www.deel.com/employer-of-record/
+    last_verified: 2026-12-17
+  owned_entities:
+    claim: Deel owns its entities and payroll engine in 130+ countries.
+    quote: "We own entities and payroll engine in 130+ countries"
+    source_url: https://www.deel.com/employer-of-record/
+    last_verified: 2026-12-17
+  eor_onboarding:
+    claim: Deel says a new EOR employee can be onboarded in as little as one day.
+    quote: "we can get your new employee onboarded in as little as one day"
+    source_url: https://www.deel.com/employer-of-record/
+    last_verified: 2026-12-17
+  contractor_countries:
+    claim: Deel engages contractors in 150+ countries.
+    quote: "Engage contractors globally in 150+ countries"
+    source_url: https://www.deel.com/blog/how-to-pay-foreign-independent-contractors/
+    last_verified: 2026-12-17
+
+products:
+  eor:
+    name: EOR
+    description: Employer of Record. Deel becomes the legal employer in a country where the
+      customer has no entity, so they can hire full-time employees there without setting one
+      up. Deel handles the local contract, payroll, benefits and taxes.
+    pitch: Deel can employ people for you in countries where you have no entity
+    facts: [eor_countries, owned_entities, eor_onboarding]
+    source_url: https://www.deel.com/employer-of-record/
+    last_verified: 2026-12-17
+  contractors:
+    name: Contractor Management
+    description: Compliant contracts, document checks and payments for independent
+      contractors in many countries.
+    pitch: Deel puts contractor contracts, checks and payments in one place
+    facts: [contractor_countries]
+    source_url: https://www.deel.com/blog/how-to-pay-foreign-independent-contractors/
+    last_verified: 2026-12-17
+  contractor_of_record:
+    name: Contractor of Record
+    description: Deel acts as the agent of record for the customer's contractors and takes on
+      the liability, to reduce the risk of worker misclassification.
+    pitch: Deel can act as agent of record for your contractors and take on the liability,
+      which reduces misclassification risk
+    facts: []
+    source_url: https://www.deel.com/shield/
+    last_verified: 2026-12-17
+  payroll:
+    name: Deel Payroll
+    description: Payroll for the customer's own entities in several countries, run on one
+      platform ("Local and global payroll, your way").
+    pitch: Deel runs payroll for every country you employ in on one platform
+    facts: []
+    source_url: https://www.deel.com/
+    last_verified: 2026-12-17
+  hr:
+    name: Deel HR
+    description: One HR system of record for employees and contractors across countries
+      ("One HR system for every worker").
+    pitch: Deel HR gives you one system of record for everyone, in every country
+    facts: []
+    source_url: https://www.deel.com/
+    last_verified: 2026-12-17
+  mobility:
+    name: Deel Mobility
+    description: Visa and work-permit support for people moving to, or hired in, another
+      country ("Visas handled in-house, end to end").
+    pitch: Deel Mobility handles visas and work permits in-house
+    facts: []
+    source_url: https://www.deel.com/
+    last_verified: 2026-12-17
+  it:
+    name: Deel IT
+    description: Laptops, app access and support set up for new hires wherever they are
+      ("Devices and support, anywhere").
+    pitch: Deel IT ships and supports laptops for new hires wherever they are
+    facts: []
+    source_url: https://www.deel.com/
+    last_verified: 2026-12-17

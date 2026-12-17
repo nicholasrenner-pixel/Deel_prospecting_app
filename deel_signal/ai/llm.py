@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
+from deel_signal.core.facts import deel_facts, facts_text
 from deel_signal.core.models import Company, utcnow
 from deel_signal.core.scoring import SIGNAL_LABELS, country_name
 
@@ -33,7 +34,7 @@ if TYPE_CHECKING:  # the SDK takes ~10 s to import cold, so pages load it only t
 log = structlog.get_logger()
 T = TypeVar("T", bound=BaseModel)
 
-SYSTEM = "system.v1.jinja"
+SYSTEM = "system.v2.jinja"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 8000  # thinking counts toward it, so leave room past the ~1k-token answer
 # $ per million tokens: input, output, cache read. Cache writes bill 1.25x input.
@@ -105,7 +106,7 @@ class Task(Generic[T]):
     template_draft: Callable[[], T]
 
     def prompts(self) -> tuple[str, str]:
-        return render(SYSTEM), render(self.template, **self.context)
+        return render(SYSTEM, deel=deel_facts()), render(self.template, **self.context)
 
     def key(self) -> str:
         s = get_settings()
@@ -151,7 +152,7 @@ def grounding_problems(out: BaseModel, claims: list[Claim], ctx: dict[str, Any])
             problems.append(f'"{c.text[:80]}" cites no signal_id.')
         if bad := [i for i in c.signal_ids if i not in ids]:
             problems.append(f'"{c.text[:80]}" cites {", ".join(bad)}, which is not in <signals>.')
-    source = json.dumps(ctx, ensure_ascii=False)
+    source = json.dumps(ctx, ensure_ascii=False) + facts_text()  # Deel's sourced figures
     for text in _prose(out.model_dump(mode="json")):
         if bad := invented_numbers(text, source):
             problems.append(f'"{text[:80]}" uses {", ".join(bad)}, which is not in the input.')

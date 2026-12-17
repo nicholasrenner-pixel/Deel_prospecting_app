@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from deel_signal.ai.briefs import seen, strongest
 from deel_signal.ai.llm import Claim, Task, account_context, grounding_problems
 from deel_signal.ai.talk_tracks import PLAYBOOK
+from deel_signal.core.facts import product
 from deel_signal.core.models import Company, Contact, RegionRule, Sequence, SignalType
 from deel_signal.core.scoring import country_list, country_name
 
@@ -97,10 +98,9 @@ def template_sequence(c: Company, p: Contact) -> SequenceDraft:
         "funding": f"after the {c.funding_stage}" if c.funding_stage else "after the raise",
         "hr_leader_hired": "the new people role",
     }.get(s.type) or f"{c.name} hiring abroad"
-    body = (f"Hi {first},\n\n{seen(s)} {pain}\n\nDeel can employ people for you in countries "
-            "where you have no entity, and run payroll and contractor payments on one "
-            "platform.\n\nWorth a 15-minute call to compare notes on how you handle it today?"
-            "\n\n[Your name]")
+    body = (f"Hi {first},\n\n{seen(s)} {pain}\n\n{product('eor').pitch}. It also "
+            f"{product('payroll').pitch.removeprefix('Deel ')}.\n\nWorth a 15-minute call to "
+            "compare notes on how you handle it today?\n\n[Your name]")
     abroad = [k for k in c.open_roles_by_country if k != c.hq_country]
     hiring = country_list(sorted(abroad, key=lambda k: -c.open_roles_by_country[k]), 2)
     note = (f"Hi {first}, I work with people and finance teams at Deel on hiring across "

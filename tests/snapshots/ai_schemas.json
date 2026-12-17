@@ -45,9 +45,11 @@
         "enum": [
           "EOR",
           "Contractor Management",
-          "Global Payroll",
-          "HRIS",
-          "Immigration"
+          "Contractor of Record",
+          "Deel Payroll",
+          "Deel HR",
+          "Deel Mobility",
+          "Deel IT"
         ],
         "title": "Product"
       },

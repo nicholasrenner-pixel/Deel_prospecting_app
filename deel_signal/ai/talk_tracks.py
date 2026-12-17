@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from deel_signal.ai.briefs import seen, strongest
 from deel_signal.ai.llm import Claim, Task, account_context, grounding_problems
+from deel_signal.core.facts import product
 from deel_signal.core.models import Company, Contact, Persona, SignalType
 
 
@@ -94,14 +95,14 @@ def objections(c: Company) -> list[tuple[str, str]]:
     out = []
     if c.competitor_in_use:
         out.append((f"We already use {c.competitor_in_use}.",
-                    "Makes sense. Teams usually look at Deel when they want EOR, contractors, "
-                    "payroll and HR in one place. What works well for you today, and what "
-                    "still takes the most work?"))
+                    f"Makes sense. Teams usually look at Deel when they want "
+                    f"{product('eor').name}, contractors, payroll and HR on one platform. What "
+                    "works well for you today, and what still takes the most work?"))
     if any(s.type == "new_country" for s in c.signals):
         out.append(("We're setting up our own entity there.",
-                    "That makes sense for your biggest markets. Until the entity is live, Deel "
-                    "EOR can employ the people you've already chosen and move them over when "
-                    "it's ready. When do you expect it to be ready?"))
+                    f"That makes sense for your biggest markets. Until the entity is live, "
+                    f"{product('eor').pitch}, so the people you've already chosen can start. "
+                    "When do you expect it to be ready?"))
     out.append(("We just use contractors for now.",
                 "That works early on. As contractors become core team members, "
                 "misclassification risk grows. How do you decide when someone should move "

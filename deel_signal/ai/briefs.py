@@ -7,10 +7,13 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from deel_signal.ai.llm import Claim, Task, account_context, grounding_problems
+from deel_signal.core.facts import ProductKey, product
 from deel_signal.core.models import Company, Signal, SignalType
 from deel_signal.core.scoring import country_list
 
-DeelProduct = Literal["EOR", "Contractor Management", "Global Payroll", "HRIS", "Immigration"]
+# The product names in config/deel_facts.yaml (tests/test_deel_facts.py keeps them in step).
+DeelProduct = Literal["EOR", "Contractor Management", "Contractor of Record", "Deel Payroll",
+                      "Deel HR", "Deel Mobility", "Deel IT"]
 
 
 class Brief(BaseModel):
@@ -69,33 +72,34 @@ def template_brief(c: Company) -> Brief:
     by_type = {s.type: s for s in strongest(c, list(WHY))}
     entity = set(c.office_countries) | ({c.hq_country} if c.hq_country else set())
     gap = [k for k in c.open_roles_by_country if k not in entity]
-    product: DeelProduct
+    key: ProductKey
     if s := by_type.get("new_country") or by_type.get("competitor_detected"):
-        product = "EOR"
+        key = "eor"
         where = country_list(gap) if gap else "new countries"
-        reason = f"Deel EOR lets them hire in {where} without setting up entities first."
+        fit = f"they're hiring in {where}, where they have no entity."
         pain = ("Every new country means waiting for an entity or improvising a workaround "
                 "before an offer can go out.")
     elif s := by_type.get("contractor_heavy") or by_type.get("compliance_event"):
-        product = "Contractor Management"
-        reason = ("Deel Contractor Management puts their contractor contracts, checks and "
-                  "payments in one place.")
+        key = "contractors"
+        fit = "they hire contractors in several countries, each with its own contract and payout."
         pain = ("Contractor paperwork and payments are spread across tools, with "
                 "misclassification risk.")
     elif s := by_type.get("hr_leader_hired"):
-        product = "HRIS"
-        reason = "Deel HR gives a new people leader one system of record across countries."
+        key = "hr"
+        fit = "a new people leader usually wants one system of record across countries."
         pain = "People data lives in different tools per country, so simple reports take days."
     else:
         s = top[0]
-        product = "Global Payroll"
-        reason = "Deel Global Payroll runs payroll for each country they employ in on one platform."
+        key = "payroll"
+        fit = "every country they employ in has its own payroll to run."
         pain = "Each country has its own payroll provider, calendar and reconciliation."
+    p = product(key)
+    reason = f"{p.name} fits: {fit}"
     gaps = [g for g, known in [
         ("Which tool, if any, they use for international hires today", c.competitor_in_use),
         ("How they pay contractors today", "contractor_heavy" in by_type),
         ("Who owns global hiring decisions", "hr_leader_hired" in by_type),
     ] if not known]
-    return Brief(why_now=why, product=product,
+    return Brief(why_now=why, product=p.name,  # pydantic checks it is a DeelProduct
                  product_reason=Claim(text=reason, signal_ids=[str(s.id)]),
                  pain_point=Claim(text=pain, signal_ids=[str(s.id)]), not_confirmed=gaps)
