@@ -84,8 +84,8 @@ def test_fonts_are_self_hosted() -> None:
     config = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert "googleapis" not in config and "enableStaticServing = true" in config
     fonts = ROOT / "deel_signal" / "app" / "static" / "fonts"
-    assert (fonts / "Geist-Variable.woff2").stat().st_size > 10_000
-    assert (fonts / "OFL-Geist.txt").exists()
+    assert (fonts / "Inter-Variable.woff2").stat().st_size > 10_000
+    assert (fonts / "OFL-Inter.txt").exists()
 
 
 def test_banner_says_which_companies_are_invented(seeded_db: Path) -> None:

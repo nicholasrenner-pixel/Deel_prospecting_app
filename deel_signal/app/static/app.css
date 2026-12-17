@@ -1,0 +1,96 @@
+/* Deel Signal styles. Values come from design.py through the --ds-* variables; add tokens
+   there, not here. Surfaces and borders mix from currentColor, which Streamlit switches with
+   the theme, so every rule works in light and dark mode.
+   Never write a less-than sign in this file: Streamlit's sanitizer drops the whole style block
+   when its text looks like a tag (tests/test_design.py checks). */
+
+:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+.ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; }
+.ds-muted { opacity: .72; }
+.ds-row { display: flex; align-items: center; gap: var(--ds-space-3); }
+
+/* Temperature pill. White text passes AA on every heat color. */
+.ds-heat { display: inline-block; padding: 1px var(--ds-space-2); border-radius: var(--ds-radius-pill);
+  color: var(--ds-heat-text); font: 600 12px/20px Inter, sans-serif; letter-spacing: .04em; }
+.ds-heat-hot { background: linear-gradient(90deg, var(--ds-heat-hot-from), var(--ds-heat-hot-to)); }
+.ds-heat-warm { background: var(--ds-heat-warm-from); }
+.ds-heat-cold { background: var(--ds-heat-cold-from); }
+.ds-heat-nurture { background: var(--ds-heat-nurture-from); }
+.ds-heat-disqualified { background: var(--ds-heat-disqualified-from); }
+
+/* HOT account cards: a native bordered container keyed ds_hot_*, with a slow light sweep. */
+[class*="st-key-ds_hot_"] { position: relative; overflow: hidden;
+  border-color: color-mix(in srgb, var(--ds-heat-hot-from) 55%, transparent) !important;
+  box-shadow: var(--ds-shadow-md); }
+[class*="st-key-ds_hot_"]::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%,
+    color-mix(in srgb, var(--ds-heat-hot-from) 14%, transparent) 50%, transparent 65%);
+  transform: translateX(-100%); animation: ds-sweep var(--ds-motion-shimmer) var(--ds-motion-ease) infinite; }
+@keyframes ds-sweep { 60%, 100% { transform: translateX(100%); } }
+
+/* Score ring: a conic gradient at the score, masked to a ring (st.html strips SVG). */
+.ds-ring { position: relative; display: inline-grid; place-items: center; flex: none;
+  font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums;
+  animation: ds-pop var(--ds-motion-slow) var(--ds-motion-ease) both; }
+.ds-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--ds-ring-color) calc(var(--ds-score) * 1%),
+    color-mix(in srgb, currentColor 12%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent 80%, #000 81%);
+  mask: radial-gradient(farthest-side, transparent 80%, #000 81%); }
+@keyframes ds-pop { from { opacity: 0; transform: scale(.85); } }
+
+/* Loaders. Each has role="status" and a text label; the drawing is aria-hidden. */
+.ds-loader { display: flex; align-items: center; gap: var(--ds-space-4); padding: var(--ds-space-3) 0; }
+.ds-radar { position: relative; width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ds-accent) 45%, transparent);
+  background: repeating-radial-gradient(circle, transparent 0 9px,
+    color-mix(in srgb, var(--ds-accent) 22%, transparent) 9px 10px); }
+.ds-radar::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(color-mix(in srgb, var(--ds-accent) 60%, transparent), transparent 28%);
+  animation: ds-spin 2.2s linear infinite; }
+.ds-radar i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--ds-accent);
+  animation: ds-blip 2.2s ease-out infinite; }
+.ds-radar i:nth-child(1) { top: 14px; left: 34px; }
+.ds-radar i:nth-child(2) { top: 34px; left: 16px; animation-delay: .9s; }
+.ds-radar i:nth-child(3) { top: 38px; left: 38px; animation-delay: 1.5s; }
+@keyframes ds-blip { 0%, 100% { opacity: 0; } 15% { opacity: 1; } 60% { opacity: 0; } }
+@keyframes ds-spin { to { transform: rotate(1turn); } }
+
+.ds-globe { width: 56px; height: 56px; border-radius: 50%; flex: none;
+  border: 1px solid color-mix(in srgb, var(--ds-accent) 40%, transparent);
+  background: radial-gradient(circle, var(--ds-accent) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
+  box-shadow: inset -12px -8px 18px color-mix(in srgb, currentColor 22%, transparent);
+  animation: ds-turn 7s linear infinite; }
+@keyframes ds-turn { to { background-position: 56px 0; } }
+
+.ds-skeleton { display: grid; gap: var(--ds-space-2); width: 100%; }
+.ds-skeleton span { display: block; height: 12px; border-radius: var(--ds-radius-sm);
+  background: color-mix(in srgb, currentColor 10%, transparent); animation: ds-pulse 1.4s ease-in-out infinite; }
+.ds-skeleton span:nth-child(3n) { width: 62%; }
+.ds-skeleton span:nth-child(3n+2) { width: 84%; }
+@keyframes ds-pulse { 50% { opacity: .45; } }
+
+.ds-waterfall { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-2); }
+.ds-waterfall li { display: flex; align-items: center; gap: var(--ds-space-2); font-size: 14px; }
+.ds-waterfall li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; flex: none;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent); }
+.ds-waterfall .done::before { background: var(--ds-good); border-color: var(--ds-good); }
+.ds-waterfall .running::before { border-color: var(--ds-accent); background: var(--ds-accent);
+  animation: ds-pulse 1s ease-in-out infinite; }
+.ds-waterfall .failed::before { background: var(--ds-bad); border-color: var(--ds-bad); }
+.ds-waterfall .skipped, .ds-waterfall .waiting { opacity: .65; }
+
+/* Ember burst when an account turns HOT: sparks fly out once and fade. */
+.ds-ember { position: relative; height: 0; pointer-events: none; }
+.ds-ember i { position: absolute; left: 50%; top: 0; width: 6px; height: 6px; border-radius: 50%;
+  background: linear-gradient(var(--ds-heat-hot-from), var(--ds-heat-hot-to)); opacity: 0;
+  animation: ds-spark 1.1s var(--ds-motion-ease) forwards; }
+@keyframes ds-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
+
+/* Respect the OS setting: no motion at all, everything still readable. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .ds-ember { display: none; }
+}
