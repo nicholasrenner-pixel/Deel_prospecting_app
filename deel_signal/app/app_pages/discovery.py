@@ -13,7 +13,7 @@ from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.dedupe import canonical_domain
 from deel_signal.core.http import Http
-from deel_signal.core.scoring import active_config, country_name, why_now
+from deel_signal.core.scoring import INDUSTRIES, active_config, country_name, why_now
 from deel_signal.enrichment.pipeline import (
     check_crawler_contact,
     default_collectors,
@@ -163,8 +163,10 @@ with by_icp, st.form("icp"):
     else:
         hq = st.multiselect("HQ country", sorted(c.alpha_2 for c in pycountry.countries),
                             format_func=country_name, placeholder="Any country")
-    industries = st.multiselect("Industry", icp.target_industries, accept_new_options=True,
-                                placeholder="Any industry")
+    industries = st.multiselect(
+        "Industry", sorted({*INDUSTRIES, *icp.target_industries}, key=str.lower),
+        accept_new_options=True, placeholder="Any industry",
+        help=f"{len(INDUSTRIES)} common industries; type to add your own.")
     limit = st.slider("Companies to find", 1, MAX_DOMAINS, 10)
     if st.form_submit_button("Find companies and signals", icon=":material/filter_alt:",
                              type="primary"):

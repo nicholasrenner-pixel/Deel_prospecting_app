@@ -304,6 +304,9 @@ def test_icp_search_runs_discovery_in_demo_mode(seeded_db: Path) -> None:
     hq_us = {c.name for c in db.list_companies() if c.hq_country == "US"
              and c.employee_count and 50 <= c.employee_count <= 2000}
     assert set(results["Account"]) <= hq_us and len(results) > 0
+    industry = next(m for m in at.multiselect if m.label == "Industry")
+    assert len(industry.options) >= 55 and {"SaaS", "Logistics & supply chain"} <= set(
+        industry.options)
 
 
 async def test_company_outside_the_market_is_skipped_before_contacts(

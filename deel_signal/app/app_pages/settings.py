@@ -7,6 +7,7 @@ from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.models import SignalType, utcnow
 from deel_signal.core.scoring import (
+    INDUSTRIES,
     SIGNAL_LABELS,
     ScoringConfig,
     active_config,
@@ -72,7 +73,9 @@ with weights:
         industry_pts = st.slider("Points for a target industry", 0, 25, int(k.industry_points),
                                  key="w_industry_pts")
         known = {c.industry for c in companies if c.industry}
-        industries = st.multiselect("Target industries", sorted(known | set(k.target_industries)),
+        industries = st.multiselect("Target industries",
+                                    sorted(known | {*INDUSTRIES, *k.target_industries},
+                                           key=str.lower),
                                     default=k.target_industries, key="w_industries",
                                     accept_new_options=True)
     with intent_tab:

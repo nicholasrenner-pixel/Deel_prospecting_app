@@ -23,6 +23,21 @@ from deel_signal.core.models import (
     utcnow,
 )
 
+# Choices for the ICP search and the target-industry picker. Free text is still accepted.
+INDUSTRIES = (
+    "AI", "Adtech", "Aerospace & defense", "Agtech", "Automotive & mobility", "Banking",
+    "Biotech", "Climate tech", "Cloud infrastructure", "Construction", "Consulting",
+    "Consumer apps", "Crypto & Web3", "Cybersecurity", "Data & analytics", "Devtools",
+    "E-commerce", "Edtech", "Education", "Energy", "Entertainment", "Fintech",
+    "Food & beverage", "Gaming", "Government tech", "HR tech", "Hardware & electronics",
+    "Healthcare services", "Healthtech", "Hospitality", "IT services", "Insurance", "Insurtech",
+    "Legal services", "Legal tech", "Logistics & supply chain", "Manufacturing", "Marketplaces",
+    "Martech", "Media", "Medical devices", "Nonprofit", "Payments", "Pharmaceuticals",
+    "Professional services", "Proptech", "Real estate", "Retail", "Robotics", "SaaS",
+    "Semiconductors", "Sports & fitness", "Staffing & recruiting", "Telecom",
+    "Travel & tourism",
+)
+
 SIGNAL_LABELS: dict[SignalType, str] = {
     "new_country": "Hiring with no local entity",
     "funding": "Funding round",
