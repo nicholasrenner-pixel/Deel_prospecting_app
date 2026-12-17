@@ -33,6 +33,8 @@ from deel_signal.core.models import (
     SuppressionEntry,
     Task,
     TaskRow,
+    Touch,
+    TouchRow,
     utcnow,
 )
 
@@ -112,6 +114,12 @@ def save_contact(c: Contact) -> None:
         s.merge(ContactRow(id=str(c.id), company_id=str(c.company_id),
                            email=c.work_email.value.lower() if c.work_email else None,
                            country=c.location_country, data=c.model_dump(mode="json")))
+
+
+def get_contact(contact_id: UUID) -> Contact | None:
+    with session() as s:
+        row = s.get(ContactRow, str(contact_id))
+        return Contact.model_validate(row.data) if row else None
 
 
 def list_contacts(company_id: UUID | None = None) -> list[Contact]:
@@ -284,6 +292,43 @@ def list_tasks(domain: str | None = None, open_only: bool = True) -> list[Task]:
             q = q.where(TaskRow.domain == domain)
         tasks = [Task.model_validate(r.data) for r in s.exec(q)]
     return [t for t in tasks if not (open_only and t.done_at)]
+
+
+def save_touch(t: Touch) -> None:
+    with session() as s:
+        s.merge(TouchRow(id=str(t.id), domain=t.domain,
+                         contact_id=str(t.contact_id) if t.contact_id else None, at=t.at,
+                         data=t.model_dump(mode="json")))
+
+
+def list_touches(domain: str | None = None, contact_id: UUID | None = None) -> list[Touch]:
+    """Oldest first."""
+    with session() as s:
+        q = select(TouchRow).order_by(col(TouchRow.at))
+        if domain is not None:
+            q = q.where(TouchRow.domain == domain)
+        if contact_id is not None:
+            q = q.where(TouchRow.contact_id == str(contact_id))
+        return [Touch.model_validate(r.data) for r in s.exec(q)]
+
+
+def anonymize_touches(contact_id: UUID) -> int:
+    """For an erased person: drop who it was and the free-text note, keep the touch for counts."""
+    with session() as s:
+        rows = list(s.exec(select(TouchRow).where(TouchRow.contact_id == str(contact_id))))
+        for r in rows:
+            t = Touch.model_validate(r.data).model_copy(update={"contact_id": None, "note": ""})
+            r.contact_id, r.data = None, t.model_dump(mode="json")
+            s.add(r)
+        return len(rows)
+
+
+def delete_contact_tasks(contact_id: UUID) -> int:
+    with session() as s:
+        rows = [r for r in s.exec(select(TaskRow)) if r.data.get("contact_id") == str(contact_id)]
+        for r in rows:
+            s.delete(r)
+        return len(rows)
 
 
 def delete_tasks(domain: str, kind: str) -> int:

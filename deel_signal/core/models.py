@@ -40,7 +40,11 @@ DqReason = Literal["no_international_hiring", "too_small", "existing_customer",
                    "competitor_contract", "no_budget", "bad_data", "other"]
 AccountStatus = Literal["New", "Contacted", "Working", "Meeting booked", "Nurture",
                         "Disqualified"]
-TaskKind = Literal["renewal_follow_up"]
+TaskKind = Literal["renewal_follow_up", "cadence_step"]
+TouchChannel = Literal["call", "email", "linkedin"]
+# Call outcomes, then email and LinkedIn ones. "conversation" means a real talk with the person.
+Outcome = Literal["no_answer", "voicemail", "gatekeeper", "conversation", "meeting_booked",
+                  "not_interested", "sent", "replied", "bounced"]
 Temperature = Literal["HOT", "WARM", "COLD", "NURTURE", "DISQUALIFIED"]
 JobStatus = Literal["queued", "running", "done", "partial", "failed"]
 VerifyStatus = Literal["valid", "risky", "invalid"]
@@ -147,6 +151,29 @@ class Contact(BaseModel):
     field_history: dict[str, list[FieldValue]] = {}
 
 
+class Handoff(BaseModel):
+    """What the AE needs from a booked meeting. Status can't become "Meeting booked" until every
+    required field is filled (core.workflow enforces it)."""
+
+    pain: str = ""
+    impact: str = ""
+    current_process: str = ""  # the vendor, or how they do it today
+    timeline: str = ""
+    decision_process: str = ""
+    stakeholders: str = ""
+    next_step: date | None = None
+
+    def missing(self) -> list[str]:
+        return [k for k in HANDOFF_REQUIRED if not getattr(self, k)]
+
+    def completeness(self) -> float:
+        return 1 - len(self.missing()) / len(HANDOFF_REQUIRED)
+
+
+HANDOFF_REQUIRED = ("pain", "impact", "current_process", "timeline", "decision_process",
+                    "next_step")
+
+
 class AccountState(BaseModel):
     """What the rep knows and decides about an account. Kept apart from Company, which
     discovery rebuilds from public data on every run."""
@@ -159,6 +186,8 @@ class AccountState(BaseModel):
     locked_vendor: str = ""  # who they're locked in with, e.g. "Workday"
     dq_reason: DqReason | None = None  # set exactly when status is Disqualified
     dq_note: str = ""
+    notes: str = Field(default="", max_length=5000)  # the rep's research notes
+    handoff: Handoff = Field(default_factory=Handoff)
     updated_at: datetime = Field(default_factory=utcnow)
 
     @model_validator(mode="after")
@@ -180,6 +209,22 @@ class Task(BaseModel):
     due: date
     created_at: datetime = Field(default_factory=utcnow)
     done_at: datetime | None = None
+    contact_id: UUID | None = None  # cadence steps: who to touch
+    step: int | None = None  # cadence steps: which one
+    channel: TouchChannel | None = None
+
+
+class Touch(BaseModel):
+    """One logged call, email or LinkedIn touch. The app records it; it never sends anything."""
+
+    id: UUID = Field(default_factory=uuid4)
+    domain: str
+    contact_id: UUID | None = None  # None after the person is erased; the count stays
+    channel: TouchChannel
+    step: int = Field(ge=1)
+    outcome: Outcome
+    note: str = Field(default="", max_length=500)
+    at: datetime = Field(default_factory=utcnow)
 
 
 class EnrichmentJob(BaseModel):
@@ -242,6 +287,14 @@ class StatusChangeRow(SQLModel, table=True):
     from_status: str
     to_status: str
     at: datetime = SQLField(default_factory=utcnow, index=True)
+
+
+class TouchRow(SQLModel, table=True):
+    id: str = SQLField(primary_key=True)
+    domain: str = SQLField(index=True)
+    contact_id: str | None = SQLField(default=None, index=True)
+    at: datetime = SQLField(index=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
 
 
 class TaskRow(SQLModel, table=True):

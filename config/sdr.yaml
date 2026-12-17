@@ -1,0 +1,20 @@
+# The SDR's working rules: the cadence, the best times to call, and the activity goals.
+
+# Day 1 is the first touch. Each later step lands on its day, moved past weekends and the
+# prospect's public holidays. Logging step 1 schedules the rest.
+cadence:
+  - {day: 1, channel: call}
+  - {day: 3, channel: email}
+  - {day: 5, channel: call}
+  - {day: 8, channel: linkedin}
+  - {day: 12, channel: email}
+
+# In the prospect's local time, on weekdays. Best is green, business hours amber, else red.
+call_windows:
+  best: [["08:00", "10:00"], ["16:00", "17:30"]]
+  business: ["08:00", "18:00"]
+
+goals:
+  daily_dials: 60
+  daily_conversations: 8
+  weekly_meetings: 3

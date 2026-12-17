@@ -232,10 +232,13 @@ class RetentionReport:
 
 
 def erase_contact(contact_id: UUID) -> tuple[int, int]:
-    """Delete a contact and everything derived from it. Returns (sequences, AI drafts)."""
+    """Delete a contact and everything derived from it. Returns (sequences, AI drafts). Their
+    logged touches stay for the activity counts, without the person or the notes."""
     seq = int(db.get_sequence(contact_id) is not None)
     db.delete_sequence(contact_id)
     drafts = db.delete_ai_outputs(str(contact_id))
+    db.anonymize_touches(contact_id)
+    db.delete_contact_tasks(contact_id)
     db.delete_contact(contact_id)
     return seq, drafts
 
@@ -333,7 +336,8 @@ def erase_subject(contacts: list[Contact], suppress: bool = True) -> str:
                 db.add_suppression("person", normalize("person", f"{c.full_name} @ {domain}"),
                                    "Data subject request")
     summary = (f"Erased {len(contacts)} contact record(s), {seqs} sequence(s), {drafts} AI "
-               f"draft(s) and {pages} cached page(s)"
-               + ("; added to the suppression list" if suppress else ""))
+               f"draft(s) and {pages} cached page(s); their call log kept as counts only, "
+               "without the person or notes" + ("; added to the suppression list" if suppress
+                                                else ""))
     db.audit("dsr_delete", "compliance", summary)
     return summary
