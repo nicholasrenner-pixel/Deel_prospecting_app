@@ -1,18 +1,32 @@
 # Deel Signal
 
-Account and contact intelligence for SDRs selling global hiring. It finds companies with
-buying signals (hiring abroad with no local entity, fresh funding, a new People leader,
-contractor-heavy hiring, a competitor in their stack), scores them with reasons you can read,
-finds the right HR / People / Finance contacts from licensed providers, and drafts grounded
-outreach that cites the signals it uses.
+An SDR's morning, automated: which accounts to call today, who to call there, and what to say.
 
-It runs with **no API keys** in demo mode, on a fictional dataset of 25 companies and 93
-people.
+**The problem.** Prospecting for global-hiring software is mostly research. You have to work out
+which companies are hiring in countries where they have no entity, who owns HR and payroll
+there, and what changed recently enough to make a call worth it. That takes an hour per
+account, and most of it is spent on accounts that were never a fit.
 
-> This is a demo project built for an interview. It is not a Deel product and uses no Deel
-> brand assets.
+**What it does**
+
+- **Finds the accounts worth calling.** It reads each company's own website, job boards and
+  news, then scores fit and timing out of 100, with a reason for every point. Hot accounts rise
+  to the top; ones locked into a contract go to nurture with a follow-up date.
+- **Finds the right people, honestly.** Contacts come from licensed data providers or the
+  company's own team page. Every email and phone number shows where it came from, and a field
+  with no licensed source stays empty.
+- **Writes the first touch.** It drafts a "why now" brief, talk tracks and a 3-touch sequence
+  that cite the signals they use and the Deel facts they quote. Nothing is ever sent: you edit
+  and copy.
 
 ![Pipeline overview](docs/screenshots/home.png)
+
+**Live demo:** not deployed yet. It runs on your own machine in about a minute, with no API
+keys: see the quick start below.
+
+> A demo project built for an interview. It is not a Deel product and uses no Deel brand
+> assets. Every Deel claim it makes comes from [config/deel_facts.yaml](config/deel_facts.yaml),
+> with the deel.com page it was checked against.
 
 ## Quick start
 
