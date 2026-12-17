@@ -2,6 +2,37 @@
 
 Calls I made without asking are marked **Call:**. Tell me if you'd decide differently.
 
+## v2, Phase 2: visual overhaul (2026-12-17)
+
+- **Design system.** All tokens are in `deel_signal/app/design.py`. Light and dark themes have
+  slate neutrals, one blue accent and a dark slate sidebar in both modes. Inter and JetBrains
+  Mono are self-hosted. A test keeps `config.toml` equal to the tokens and checks WCAG AA
+  contrast. The rules are in `docs/DESIGN.md`.
+- **Dark mode.** Streamlit's own System / Light / Dark switch, remembered in the browser.
+  - **Call:** I didn't build a second toggle. A custom one would mean a full rerun and a second
+    place for the setting to live.
+- **Hot accounts.**
+  - A Red Hot strip of cards at the top of Pipeline. HOT cards get a slow light sweep.
+  - A treemap heat map sized by score and colored by temperature. Click a tile to open the
+    account; there's also a list below it for the keyboard. I tested the click in a real
+    browser.
+  - A toast and an ember burst when an account turns HOT.
+  - Recent activity on Pipeline.
+- **Ctrl+K search.** Jump to any account, contact or page.
+- **Loaders.**
+  - Radar and a stage waterfall during discovery, the globe during a web search, a skeleton
+    while Claude writes, and a typewriter on the Styleguide.
+  - Each has a screen-reader label. All motion stops under `prefers-reduced-motion`.
+  - `?slow=1` slows them down for a demo.
+- **Score ring** on Account detail and the cards, instead of the plotly gauge.
+- **Styleguide page** with every component, state and token.
+- Found on the way, and recorded in DESIGN.md: Streamlit's HTML sanitizer drops a whole style
+  block if it contains a `<`, and strips SVG. A test guards the first.
+- **Not done here, on purpose:**
+  - The call-mode keys come with the Call mode page in Phase 3.
+  - README screenshots are retaken in Phase 7 from a clean demo database. Your local one
+    mixes in real companies.
+
 ## v2, Phase 1: credibility (2026-12-17)
 
 - **Deel facts file.** `config/deel_facts.yaml` holds every Deel claim: product descriptions,
