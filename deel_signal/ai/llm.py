@@ -26,7 +26,7 @@ from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.facts import deel_facts, facts_text
 from deel_signal.core.models import Company, utcnow
-from deel_signal.core.scoring import SIGNAL_LABELS, country_name
+from deel_signal.core.scoring import RED_FLAG_LABELS, SIGNAL_LABELS, country_name
 
 if TYPE_CHECKING:  # the SDK takes ~10 s to import cold, so pages load it only to call Claude
     import anthropic
@@ -99,7 +99,7 @@ class Draft(Generic[T]):
 class Task(Generic[T]):
     kind: str  # brief | talk_tracks | sequence
     subject: str  # company domain, or contact id
-    template: str  # versioned prompt file, e.g. brief.v1.jinja
+    template: str  # versioned prompt file, e.g. brief.v2.jinja
     context: dict[str, Any]
     schema: type[T]
     check: Callable[[T], list[str]]
@@ -181,6 +181,7 @@ def account_context(c: Company, signal_limit: int = 10) -> dict[str, Any]:
                                                 if k not in entity],
             "hr_stack": c.detected_hr_stack,
             "competitor_in_use": c.competitor_in_use,
+            **({"red_flags": [RED_FLAG_LABELS[f] for f in c.red_flags]} if c.red_flags else {}),
         },
         "signals": [{
             "signal_id": str(s.id),

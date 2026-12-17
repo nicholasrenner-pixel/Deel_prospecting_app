@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,8 @@ from sqlmodel import Session, SQLModel, col, create_engine, delete, func, or_, s
 
 from deel_signal.core.config import get_settings
 from deel_signal.core.models import (
+    AccountRow,
+    AccountState,
     AiOutputRow,
     AuditLog,
     Company,
@@ -26,7 +29,11 @@ from deel_signal.core.models import (
     JobSnapshot,
     Sequence,
     SequenceRow,
+    StatusChangeRow,
     SuppressionEntry,
+    Task,
+    TaskRow,
+    utcnow,
 )
 
 
@@ -225,3 +232,64 @@ def add_suppression(kind: str, value: str, reason: str = "") -> bool:
 def delete_suppression(ids: list[int]) -> None:
     with session() as s:
         s.exec(delete(SuppressionEntry).where(col(SuppressionEntry.id).in_(ids)))
+
+
+# --- The rep's side: account state, status history, tasks ---------------------------------------
+
+
+def get_state(domain: str) -> AccountState:
+    """The saved state, or a fresh "New" one for an account the rep hasn't touched."""
+    with session() as s:
+        row = s.get(AccountRow, domain)
+        return AccountState.model_validate(row.data) if row else AccountState(domain=domain)
+
+
+def list_states() -> dict[str, AccountState]:
+    with session() as s:
+        return {r.domain: AccountState.model_validate(r.data) for r in s.exec(select(AccountRow))}
+
+
+def save_state(state: AccountState, at: datetime | None = None) -> None:
+    """Save, and record a status change in the history when the status moved. at backdates
+    the change (the demo seed uses it)."""
+    at = at or utcnow()
+    state = state.model_copy(update={"updated_at": at})
+    with session() as s:
+        row = s.get(AccountRow, state.domain)
+        before = row.data["status"] if row else "New"
+        if before != state.status:
+            s.add(StatusChangeRow(domain=state.domain, from_status=before,
+                                  to_status=state.status, at=at))
+        s.merge(AccountRow(domain=state.domain, status=state.status,
+                           data=state.model_dump(mode="json")))
+
+
+def list_status_changes(domain: str | None = None) -> list[StatusChangeRow]:
+    with session() as s:
+        q = select(StatusChangeRow).order_by(col(StatusChangeRow.at))
+        if domain is not None:
+            q = q.where(StatusChangeRow.domain == domain)
+        return list(s.exec(q))
+
+
+def save_task(t: Task) -> None:
+    with session() as s:
+        s.merge(TaskRow(id=str(t.id), domain=t.domain, due=t.due, data=t.model_dump(mode="json")))
+
+
+def list_tasks(domain: str | None = None, open_only: bool = True) -> list[Task]:
+    with session() as s:
+        q = select(TaskRow).order_by(col(TaskRow.due))
+        if domain is not None:
+            q = q.where(TaskRow.domain == domain)
+        tasks = [Task.model_validate(r.data) for r in s.exec(q)]
+    return [t for t in tasks if not (open_only and t.done_at)]
+
+
+def delete_tasks(domain: str, kind: str) -> int:
+    with session() as s:
+        rows = [r for r in s.exec(select(TaskRow).where(TaskRow.domain == domain))
+                if r.data["kind"] == kind]
+        for r in rows:
+            s.delete(r)
+        return len(rows)

@@ -7,15 +7,15 @@ their email address or phone number.
 
 from __future__ import annotations
 
-from typing import Any, get_args
+from typing import Any
 
 from pydantic import BaseModel, Field
 
-from deel_signal.ai.briefs import seen, strongest
+from deel_signal.ai.briefs import POSITIVE, seen, strongest
 from deel_signal.ai.llm import Claim, Task, account_context, grounding_problems
 from deel_signal.ai.talk_tracks import PLAYBOOK
 from deel_signal.core.facts import product
-from deel_signal.core.models import Company, Contact, RegionRule, Sequence, SignalType
+from deel_signal.core.models import Company, Contact, RegionRule, Sequence
 from deel_signal.core.scoring import country_list, country_name
 
 LINKEDIN_MAX = 300
@@ -90,7 +90,7 @@ def task(c: Company, p: Contact) -> Task[SequenceDraft]:
 
 def template_sequence(c: Company, p: Contact) -> SequenceDraft:
     prefer, pain, _ = PLAYBOOK[p.persona]
-    s = (strongest(c, prefer) or strongest(c, list(get_args(SignalType))))[0]
+    s = (strongest(c, prefer) or strongest(c, POSITIVE))[0]
     first = first_name(p)
     home = the(country_name(c.hq_country)) if c.hq_country else "your home country"
     subject = {

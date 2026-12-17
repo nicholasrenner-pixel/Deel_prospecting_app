@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
 
@@ -32,7 +32,7 @@ def claims(b: Brief) -> list[Claim]:
 
 def task(c: Company) -> Task[Brief]:
     ctx = account_context(c)
-    return Task("brief", c.domain, "brief.v1.jinja", ctx, Brief,
+    return Task("brief", c.domain, "brief.v2.jinja", ctx, Brief,
                 check=lambda b: grounding_problems(b, claims(b), ctx),
                 template_draft=lambda: template_brief(c))
 
@@ -52,6 +52,15 @@ WHY: dict[SignalType, str] = {
     "headcount_growth": "onboarding and payroll are about to get busier",
     "remote_policy": "they hire wherever the talent is, not where their offices are",
 }
+
+
+# Signals a draft may open with. Layoff news is a red flag: it shapes the angle, never the hook.
+POSITIVE: list[SignalType] = [t for t in get_args(SignalType) if t != "hiring_freeze"]
+
+
+def grounds(c: Company) -> bool:
+    """Whether there's a positive signal to ground a draft on."""
+    return any(s.type in POSITIVE for s in c.signals)
 
 
 def seen(s: Signal) -> str:
@@ -93,6 +102,11 @@ def template_brief(c: Company) -> Brief:
         key = "payroll"
         fit = "every country they employ in has its own payroll to run."
         pain = "Each country has its own payroll provider, calendar and reconciliation."
+    pain_signal = s
+    if "hiring_freeze" in c.red_flags:  # the cost angle, instead of new headcount
+        pain = ("With hiring frozen, the question is getting more from today's budget: "
+                "converting long-term contractors, and what each hire costs by country.")
+        pain_signal = next((x for x in c.signals if x.type == "hiring_freeze"), s)
     p = product(key)
     reason = f"{p.name} fits: {fit}"
     gaps = [g for g, known in [
@@ -102,4 +116,5 @@ def template_brief(c: Company) -> Brief:
     ] if not known]
     return Brief(why_now=why, product=p.name,  # pydantic checks it is a DeelProduct
                  product_reason=Claim(text=reason, signal_ids=[str(s.id)]),
-                 pain_point=Claim(text=pain, signal_ids=[str(s.id)]), not_confirmed=gaps)
+                 pain_point=Claim(text=pain, signal_ids=[str(pain_signal.id)]),
+                 not_confirmed=gaps)

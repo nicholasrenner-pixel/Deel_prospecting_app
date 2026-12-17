@@ -26,6 +26,14 @@ intent:
 
 high_intent_threshold: 25
 
+# Red flags take points away after ICP and intent. The rep sets them on the account page;
+# hiring_freeze is also detected from layoff news, fading over decay_days. legacy_lock_in costs
+# no points: it makes the account NURTURE until the contract renews.
+red_flags:
+  domestic_only:  {points: -15}
+  hiring_freeze:  {points: -10, decay_days: 180}
+  legacy_lock_in: {points: 0}
+
 # Temperature from the total score (0-100): HOT at `hot` or more, WARM at `warm` or more,
 # COLD below. NURTURE and DISQUALIFIED come from red flags, not from the score.
 temperature:

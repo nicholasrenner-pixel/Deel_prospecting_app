@@ -275,7 +275,7 @@ def save_people(people: list[RawContact], company: Company, cfg: ScoringConfig) 
 
 
 def _score(c: Company) -> Company:
-    return apply_score(c, active_config(), utcnow())
+    return apply_score(c, active_config(), utcnow(), db.get_state(c.domain))
 
 
 async def _replay(domain: str, job: EnrichmentJob, stages: list[str],

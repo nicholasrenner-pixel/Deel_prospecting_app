@@ -34,7 +34,8 @@ STAGE_RE = re.compile(r"\b(pre-seed|seed|series [a-h]|growth)\b", re.IGNORECASE)
 EXPANSION_RE = re.compile(r"\b(expands?|expansion|launch(es)? in|opens?|enters?|arrives? in)\b",
                           re.IGNORECASE)
 ACQUISITION_RE = re.compile(r"\b(acquires?|acquired|acquisition of|merges? with)\b", re.IGNORECASE)
-LAYOFF_RE = re.compile(r"\b(layoffs?|lays off|job cuts|restructur\w+)\b", re.IGNORECASE)
+LAYOFF_RE = re.compile(r"\b(layoffs?|lays off|job cuts|restructur\w+|hiring freeze)\b",
+                       re.IGNORECASE)
 PEOPLE_EXEC_RE = re.compile(r"\b(appoints?|names?|hires?|welcomes?|promotes?)\b.*\b(chief people|"
                             r"chief human|chro|head of people|vp,? people|people officer)\b",
                             re.IGNORECASE)
@@ -170,5 +171,6 @@ class NewsCollector:
                 if countries:
                     f.add_signal("new_country", f"Expansion news: {a.title}", a.url,
                                  detected_at=a.published_at, countries=countries)
-            elif kind == "layoffs":
-                f.notes.append(f"Recent layoffs reported ({a.published_at:%b %Y}): {a.title}")
+            elif kind == "layoffs":  # a red flag, not a reason to stop: see scoring.red_flags
+                f.add_signal("hiring_freeze", f"Layoffs reported: {a.title}", a.url,
+                             detected_at=a.published_at)

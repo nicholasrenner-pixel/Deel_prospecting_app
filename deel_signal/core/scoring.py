@@ -9,14 +9,17 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pycountry
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from deel_signal.core import db
 from deel_signal.core.config import get_settings, load_layered, read_yaml, save_layer
 from deel_signal.core.models import (
+    AccountState,
     Company,
     Contact,
+    DqReason,
     Persona,
+    RedFlag,
     Seniority,
     Signal,
     SignalType,
@@ -49,6 +52,22 @@ SIGNAL_LABELS: dict[SignalType, str] = {
     "headcount_growth": "Headcount growth",
     "intl_hiring": "International hiring",
     "remote_policy": "Remote-first policy",
+    "hiring_freeze": "Layoffs or hiring freeze",
+}
+
+RED_FLAG_LABELS: dict[RedFlag, str] = {
+    "domestic_only": "Hires only domestically or on-site",
+    "hiring_freeze": "Layoffs or hiring freeze",
+    "legacy_lock_in": "Locked into a multi-year HR or payroll contract",
+}
+DQ_REASON_LABELS: dict[DqReason, str] = {
+    "no_international_hiring": "No international hiring planned",
+    "too_small": "Too small",
+    "existing_customer": "Already a Deel customer",
+    "competitor_contract": "Signed with a competitor",
+    "no_budget": "No budget",
+    "bad_data": "Wrong company or bad data",
+    "other": "Other",
 }
 
 
@@ -75,6 +94,18 @@ class ContactConfig(BaseModel):
     seniority: dict[Seniority, float]
 
 
+class RedFlagRule(BaseModel):
+    points: float = Field(le=0)  # a red flag can only take points away
+    decay_days: int | None = None  # for flags detected from dated evidence (layoff news)
+
+
+DEFAULT_RED_FLAGS: dict[RedFlag, RedFlagRule] = {
+    "domestic_only": RedFlagRule(points=-15),
+    "hiring_freeze": RedFlagRule(points=-10, decay_days=180),
+    "legacy_lock_in": RedFlagRule(points=0),
+}
+
+
 class TemperatureConfig(BaseModel):
     hot: float = 75
     warm: float = 45
@@ -86,6 +117,8 @@ class ScoringConfig(BaseModel):
     high_intent_threshold: float
     contact: ContactConfig
     temperature: TemperatureConfig = TemperatureConfig()
+    red_flags: dict[RedFlag, RedFlagRule] = Field(
+        default_factory=lambda: dict(DEFAULT_RED_FLAGS))
 
 
 class Score(NamedTuple):
@@ -95,6 +128,7 @@ class Score(NamedTuple):
     reasons: list[str]
     raw: float  # points before normalizing
     temperature: Temperature
+    red_flags: list[RedFlag]  # in effect: set by the rep or detected
 
 
 ICP_MAX = INTENT_MAX = 50.0
@@ -139,8 +173,9 @@ def signal_points(s: Signal, cfg: ScoringConfig, now: datetime) -> float:
 
 
 def split_reason(reason: str) -> tuple[str, float | None]:
-    """'Raised a $48M Series B, 47 days ago (+8)' -> ('Raised a $48M Series B, 47 days ago', 8)."""
-    m = re.fullmatch(r"(.*) \(\+(\d+(?:\.\d+)?)\)", reason)
+    """'Raised a $48M Series B, 47 days ago (+8)' -> ('Raised a $48M Series B, 47 days ago', 8).
+    Red flags carry negative points: '... (-10)' -> (..., -10)."""
+    m = re.fullmatch(r"(.*) \(([+-]\d+(?:\.\d+)?)\)", reason)
     return (m.group(1), float(m.group(2))) if m else (reason, None)
 
 
@@ -158,7 +193,32 @@ def no_office(n: int) -> str:
     return f"{n} hiring {'country has' if n == 1 else 'countries have'} no local office"
 
 
-def score_company(c: Company, cfg: ScoringConfig, now: datetime) -> Score:
+def red_flag_points(c: Company, cfg: ScoringConfig, now: datetime,
+                    state: AccountState | None) -> dict[RedFlag, tuple[float, str]]:
+    """Each red flag in effect, with its (negative or zero) points and its reason. A flag the
+    rep set counts in full; one detected from dated news fades like an intent signal."""
+    out: dict[RedFlag, tuple[float, str]] = {}
+    for f in state.red_flags if state else []:
+        pts = cfg.red_flags[f].points if f in cfg.red_flags else 0.0
+        if f == "legacy_lock_in" and state and state.contract_renewal_date:
+            vendor = state.locked_vendor or "a multi-year HR or payroll contract"
+            out[f] = (pts, f"Locked into {vendor} until {state.contract_renewal_date:%b %d, %Y}: "
+                           "nurture until renewal" + (f" ({pts:+.0f})" if pts else ""))
+        else:
+            out[f] = (pts, f"{RED_FLAG_LABELS[f]}, marked on this account"
+                           + (f" ({pts:+.0f})" if pts else ""))
+    for s in c.signals:
+        if s.type != "hiring_freeze" or "hiring_freeze" in out or s.type not in cfg.red_flags:
+            continue
+        rule, days = cfg.red_flags[s.type], max(0, (now - s.detected_at).days)
+        pts = rule.points * (math.exp(-days / rule.decay_days) if rule.decay_days else 1.0)
+        if pts <= -0.5 and pts < out.get("hiring_freeze", (0.0, ""))[0]:
+            out["hiring_freeze"] = (pts, f"{s.description}, {days} days ago ({pts:+.0f})")
+    return out
+
+
+def score_company(c: Company, cfg: ScoringConfig, now: datetime,
+                  state: AccountState | None = None) -> Score:
     # Reasons read as a story: the hiring footprint, then why-now intent, then the fit facts.
     lead: list[str] = []
     fit: list[str] = []
@@ -193,17 +253,35 @@ def score_company(c: Company, cfg: ScoringConfig, now: datetime) -> Score:
     intent = min(INTENT_MAX, sum(p for p, _ in best.values()))
 
     icp = min(ICP_MAX, icp)
-    raw = round(icp + intent, 1)
+    flags = red_flag_points(c, cfg, now, state)
+    raw = round(icp + intent + sum(p for p, _ in flags.values()), 1)
     total = normalize(raw)
-    return Score(round(icp, 1), round(intent, 1), total, lead + intent_reasons + fit, raw,
-                 temperature(total, cfg))
+    flag_reasons = [r for _, r in flags.values()]
+
+    positive = any(s.type != "hiring_freeze" for s in c.signals)
+    temp: Temperature
+    if state and state.dq_reason:
+        temp = "DISQUALIFIED"
+        flag_reasons.append(f"Disqualified: {DQ_REASON_LABELS[state.dq_reason]}"
+                            + (f". {state.dq_note}" if state.dq_note else ""))
+    elif "domestic_only" in flags and not positive:
+        temp = "DISQUALIFIED"
+        flag_reasons.append("Disqualified: domestic-only hiring and no positive signal")
+    elif "legacy_lock_in" in flags:
+        temp = "NURTURE"
+    else:
+        temp = temperature(total, cfg)
+    return Score(round(icp, 1), round(intent, 1), total, lead + intent_reasons + fit
+                 + flag_reasons, raw, temp, sorted(flags))
 
 
-def apply_score(c: Company, cfg: ScoringConfig, now: datetime) -> Company:
-    s = score_company(c, cfg, now)
+def apply_score(c: Company, cfg: ScoringConfig, now: datetime,
+                state: AccountState | None = None) -> Company:
+    s = score_company(c, cfg, now, state)
     return c.model_copy(update={"icp_score": s.icp, "intent_score": s.intent,
                                 "total_score": s.total, "raw_score": s.raw,
-                                "temperature": s.temperature, "score_explanation": s.reasons})
+                                "temperature": s.temperature, "red_flags": s.red_flags,
+                                "score_explanation": s.reasons})
 
 
 def why_now(c: Company, n: int = 3) -> str:
@@ -238,8 +316,9 @@ def rescore_all(cfg: ScoringConfig | None = None, now: datetime | None = None) -
     now = now or utcnow()
     employees = {}
     companies = db.list_companies()
+    states = db.list_states()
     for c in companies:
-        db.save_company(apply_score(c, cfg, now))
+        db.save_company(apply_score(c, cfg, now, states.get(c.domain)))
         employees[c.id] = c.employee_count
     for p in db.list_contacts():
         p.contact_score = contact_score(p, cfg, employees.get(p.company_id))

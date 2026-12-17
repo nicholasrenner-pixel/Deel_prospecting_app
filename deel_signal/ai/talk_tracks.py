@@ -6,7 +6,7 @@ from typing import Any, get_args
 
 from pydantic import BaseModel, Field
 
-from deel_signal.ai.briefs import seen, strongest
+from deel_signal.ai.briefs import POSITIVE, seen, strongest
 from deel_signal.ai.llm import Claim, Task, account_context, grounding_problems
 from deel_signal.core.facts import product
 from deel_signal.core.models import Company, Contact, Persona, SignalType
@@ -117,7 +117,7 @@ def template_tracks(c: Company, personas: list[Persona]) -> TalkTracks:
     tracks = []
     for persona in personas:
         prefer, pain, questions = PLAYBOOK[persona]
-        top = (strongest(c, prefer) or strongest(c, list(get_args(SignalType))))[0]
+        top = (strongest(c, prefer) or strongest(c, POSITIVE))[0]
         sid = [str(top.id)]
         tracks.append(TalkTrack(
             persona=persona,

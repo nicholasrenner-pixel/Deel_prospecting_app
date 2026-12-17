@@ -8,6 +8,7 @@ from deel_signal.core.config import get_settings
 from deel_signal.core.models import SignalType, utcnow
 from deel_signal.core.scoring import (
     INDUSTRIES,
+    RED_FLAG_LABELS,
     SIGNAL_LABELS,
     ScoringConfig,
     active_config,
@@ -56,7 +57,9 @@ companies = db.list_companies(market_only=True)
 
 weights, preview = st.columns([2, 3], gap="large")
 with weights:
-    fit_tab, intent_tab = st.tabs([":material/target: ICP fit", ":material/bolt: Intent signals"])
+    fit_tab, intent_tab, heat_tab = st.tabs([":material/target: ICP fit",
+                                             ":material/bolt: Intent signals",
+                                             ":material/thermostat: Temperature"])
     with fit_tab:
         k = saved.icp
         st.caption("Points for matching the ideal customer profile. ICP fit is capped at 50.")
@@ -91,6 +94,25 @@ with weights:
             intent[t] = {"points": pts, "decay_days": int(days)}
         threshold = st.slider("High-intent threshold (intent score)", 5, 50,
                               int(saved.high_intent_threshold), key="w_threshold")
+    with heat_tab:
+        st.caption("Temperature comes from the total score. A legacy lock-in makes an account "
+                   "NURTURE. DISQUALIFIED needs a reason code, or domestic-only hiring with no "
+                   "positive signal.")
+        warm, hot = st.slider("WARM from, HOT from (total score)", 5, 100,
+                              (int(saved.temperature.warm), int(saved.temperature.hot)),
+                              key="w_heat")
+        red_flags: dict[str, dict[str, object]] = {}
+        for f, rule in saved.red_flags.items():
+            pts_col, days_col = st.columns([3, 2], vertical_alignment="bottom")
+            pts = pts_col.slider(f"Red flag: {RED_FLAG_LABELS[f]}", -30, 0, int(rule.points),
+                                 key=f"w_flag_{f}")
+            days = rule.decay_days
+            if days is not None:
+                days = int(days_col.number_input("Fades over (days)", 7, 730, days, step=7,
+                                                 key=f"w_flag_days_{f}",
+                                                 help="Only for layoffs detected in the news. "
+                                                 "A flag you set yourself counts in full."))
+            red_flags[f] = {"points": pts, "decay_days": days}
 
 cfg = ScoringConfig.model_validate({
     **saved.model_dump(),
@@ -100,6 +122,8 @@ cfg = ScoringConfig.model_validate({
             "target_industries": industries},
     "intent": intent,
     "high_intent_threshold": threshold,
+    "temperature": {"hot": hot, "warm": warm},
+    "red_flags": red_flags,
 })
 dirty = cfg != saved
 
@@ -109,8 +133,11 @@ with preview:
                 title="No accounts yet", icon=":material/inbox:")
         st.stop()
     now = utcnow()
-    before = sorted((apply_score(c, saved, now) for c in companies), key=lambda c: -c.total_score)
-    after = sorted((apply_score(c, cfg, now) for c in companies), key=lambda c: -c.total_score)
+    states = db.list_states()
+    before = sorted((apply_score(c, saved, now, states.get(c.domain)) for c in companies),
+                    key=lambda c: -c.total_score)
+    after = sorted((apply_score(c, cfg, now, states.get(c.domain)) for c in companies),
+                   key=lambda c: -c.total_score)
     old_rank = {c.id: i for i, c in enumerate(before, 1)}
     old_score = {c.id: c.total_score for c in before}
     moved = sum(old_rank[c.id] != i for i, c in enumerate(after, 1))

@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, HttpUrl, computed_field
+from pydantic import BaseModel, Field, HttpUrl, computed_field, model_validator
 from sqlalchemy import JSON, Column
 from sqlmodel import Field as SQLField
 from sqlmodel import SQLModel
@@ -31,7 +31,14 @@ SignalType = Literal[
     "competitor_detected",
     "contractor_heavy",
     "compliance_event",
+    "hiring_freeze",  # a red flag: layoffs or a hiring freeze in the news
 ]
+RedFlag = Literal["domestic_only", "hiring_freeze", "legacy_lock_in"]
+DqReason = Literal["no_international_hiring", "too_small", "existing_customer",
+                   "competitor_contract", "no_budget", "bad_data", "other"]
+AccountStatus = Literal["New", "Contacted", "Working", "Meeting booked", "Nurture",
+                        "Disqualified"]
+TaskKind = Literal["renewal_follow_up"]
 Temperature = Literal["HOT", "WARM", "COLD", "NURTURE", "DISQUALIFIED"]
 JobStatus = Literal["queued", "running", "done", "partial", "failed"]
 VerifyStatus = Literal["valid", "risky", "invalid"]
@@ -92,6 +99,7 @@ class Company(BaseModel):
     total_score: float = 0.0  # 0-100: raw_score / maximum * 100, rounded and clamped
     raw_score: float = 0.0  # ICP + intent points before normalizing
     temperature: Temperature = "COLD"
+    red_flags: list[RedFlag] = []  # in effect at the last scoring: set by the rep or detected
     score_explanation: list[str] = []
     signals: list[Signal] = []
 
@@ -131,6 +139,41 @@ class Contact(BaseModel):
     collected_at: datetime = Field(default_factory=utcnow)  # first stored; retention fallback
     # Values that lost a merge (lower confidence, other provider), kept per field for audit.
     field_history: dict[str, list[FieldValue]] = {}
+
+
+class AccountState(BaseModel):
+    """What the rep knows and decides about an account. Kept apart from Company, which
+    discovery rebuilds from public data on every run."""
+
+    domain: str
+    status: AccountStatus = "New"
+    owner: str = ""
+    red_flags: list[RedFlag] = []  # set by the rep; hiring_freeze is also detected from news
+    contract_renewal_date: date | None = None  # required with legacy_lock_in
+    locked_vendor: str = ""  # who they're locked in with, e.g. "Workday"
+    dq_reason: DqReason | None = None  # set exactly when status is Disqualified
+    dq_note: str = ""
+    updated_at: datetime = Field(default_factory=utcnow)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> AccountState:
+        if "legacy_lock_in" in self.red_flags and self.contract_renewal_date is None:
+            raise ValueError("A legacy lock-in needs the contract renewal date.")
+        if (self.status == "Disqualified") != (self.dq_reason is not None):
+            raise ValueError("Disqualified needs a reason code, and only Disqualified has one.")
+        return self
+
+
+class Task(BaseModel):
+    """A follow-up the app created for the rep, e.g. 120 days before a contract renews."""
+
+    id: UUID = Field(default_factory=uuid4)
+    domain: str
+    kind: TaskKind
+    title: str
+    due: date
+    created_at: datetime = Field(default_factory=utcnow)
+    done_at: datetime | None = None
 
 
 class EnrichmentJob(BaseModel):
@@ -176,6 +219,29 @@ class ContactRow(SQLModel, table=True):
     company_id: str = SQLField(index=True)
     email: str | None = SQLField(default=None, index=True)  # for DSR + suppression lookups
     country: str | None = SQLField(default=None, index=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class AccountRow(SQLModel, table=True):
+    domain: str = SQLField(primary_key=True)
+    status: str = SQLField(index=True)
+    data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
+
+
+class StatusChangeRow(SQLModel, table=True):
+    """Every account status change, for the funnel and the "what books meetings" charts."""
+
+    id: int | None = SQLField(default=None, primary_key=True)
+    domain: str = SQLField(index=True)
+    from_status: str
+    to_status: str
+    at: datetime = SQLField(default_factory=utcnow, index=True)
+
+
+class TaskRow(SQLModel, table=True):
+    id: str = SQLField(primary_key=True)
+    domain: str = SQLField(index=True)
+    due: date = SQLField(index=True)
     data: dict[str, Any] = SQLField(sa_column=Column(JSON, nullable=False))
 
 

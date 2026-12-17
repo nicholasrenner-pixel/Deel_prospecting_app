@@ -4,7 +4,7 @@ import hashlib
 
 import streamlit as st
 
-from deel_signal.ai import sequences
+from deel_signal.ai import briefs, sequences
 from deel_signal.app import ai_view
 from deel_signal.core import db
 from deel_signal.core.models import Company, Contact, Sequence, utcnow
@@ -35,9 +35,9 @@ if p.do_not_contact:
     st.warning(f"{p.full_name} is marked do not contact, so no sequence is drafted.",
                icon=":material/block:")
     st.stop()
-if not c.signals:
-    st.info("This account has no buying signals yet, so there's nothing to ground a sequence "
-            "on. Re-run discovery to collect signals.", icon=":material/info:")
+if not briefs.grounds(c):
+    st.info("This account has no positive buying signal yet, so there's nothing to ground a "
+            "sequence on. Re-run discovery to collect signals.", icon=":material/info:")
     st.stop()
 
 with st.container(border=True):

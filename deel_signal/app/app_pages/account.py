@@ -1,20 +1,26 @@
-"""Account detail: score and why, AI brief, signals, hiring, people and talk tracks."""
+"""Account detail: score and why, the rep's read, AI brief, signals, hiring, people and talk
+tracks."""
+
+from typing import get_args
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from pydantic import ValidationError
 
 from deel_signal.ai import briefs, talk_tracks
 from deel_signal.app import ai_view
 from deel_signal.app.ai_view import cited
 from deel_signal.app.ui import temp_badge
-from deel_signal.core import db
-from deel_signal.core.models import Company, utcnow
+from deel_signal.core import db, workflow
+from deel_signal.core.models import AccountStatus, Company, RedFlag, utcnow
 from deel_signal.core.scoring import (
+    DQ_REASON_LABELS,
     ICP_MAX,
     INTENT_MAX,
     MAX_POSSIBLE,
+    RED_FLAG_LABELS,
     SIGNAL_LABELS,
     active_config,
     country_list,
@@ -82,7 +88,9 @@ with why_col, st.container(border=True, height="stretch"):
         st.caption("No ICP fit or buying signals found yet.")
     for reason in c.score_explanation:
         text, pts = split_reason(reason)
-        st.markdown((f":green-badge[+{pts:g}] " if pts else "") + md(text))
+        badge = (f":green-badge[+{pts:g}] " if pts and pts > 0 else
+                 f":red-badge[{pts:g}] " if pts and pts < 0 else "")
+        st.markdown(badge + md(text))
 
 with facts_col, st.container(border=True, height="stretch"):
     st.subheader("Company")
@@ -100,15 +108,82 @@ with facts_col, st.container(border=True, height="stretch"):
         st.markdown(f":orange-badge[:material/swap_horiz: Uses {c.competitor_in_use}] "
                     "displacement opportunity")
 
+# --- The rep's read: status, red flags, disqualification -------------------------------------
+state = db.get_state(c.domain)
+statuses = [s for s in get_args(AccountStatus) if s != "Disqualified"]
+
+
+def _save_status(domain: str, key: str) -> None:
+    workflow.set_status(domain, st.session_state[key])
+
+
+def _save_flags(domain: str) -> None:
+    flags: list[RedFlag] = st.session_state[f"flags_{domain}"]
+    try:
+        workflow.set_red_flags(domain, flags, st.session_state.get(f"renewal_{domain}"),
+                               st.session_state.get(f"vendor_{domain}", ""))
+        st.toast("Red flags saved. The account was re-scored.", icon=":material/check:")
+    except ValidationError as e:  # e.g. a lock-in without its renewal date
+        st.session_state["flag_error"] = str(e.errors()[0]["msg"]).removeprefix("Value error, ")
+
+
+def _disqualify(domain: str) -> None:
+    workflow.disqualify(domain, st.session_state[f"dq_reason_{domain}"],
+                        st.session_state.get(f"dq_note_{domain}", ""))
+
+
+with st.container(border=True):
+    st.subheader("Your read on this account", help="Status, red flags and disqualification "
+                 "are yours: discovery never changes them. Each change re-scores the account.")
+    if state.dq_reason:
+        st.markdown(f":gray-badge[DISQUALIFIED] {DQ_REASON_LABELS[state.dq_reason]}"
+                    + (f". {md(state.dq_note)}" if state.dq_note else ""))
+        st.button("Re-qualify", icon=":material/undo:", key=f"requalify_{c.domain}",
+                  on_click=workflow.set_status, args=(c.domain, "Working"),
+                  help="Moves it back to Working and clears the reason.")
+    else:
+        status_col, flags_col, dq_col = st.columns([1.2, 3, 1], vertical_alignment="bottom")
+        status_col.selectbox("Status", statuses, index=statuses.index(state.status),
+                             key=f"status_{c.domain}", on_change=_save_status,
+                             args=(c.domain, f"status_{c.domain}"))
+        with flags_col:
+            picked = st.multiselect(
+                "Red flags", list(RED_FLAG_LABELS), default=state.red_flags,
+                format_func=RED_FLAG_LABELS.__getitem__, key=f"flags_{c.domain}",
+                help="Each takes points off the score. A legacy lock-in makes the account "
+                "NURTURE and creates a follow-up 120 days before the contract renews.")
+        with dq_col, st.popover("Disqualify", icon=":material/block:", width="stretch"):
+            st.selectbox("Reason", list(DQ_REASON_LABELS), key=f"dq_reason_{c.domain}",
+                         format_func=DQ_REASON_LABELS.__getitem__)
+            st.text_input("Note (optional)", key=f"dq_note_{c.domain}", max_chars=200)
+            st.button("Disqualify", type="primary", key=f"dq_{c.domain}",
+                      on_click=_disqualify, args=(c.domain,))
+        if "legacy_lock_in" in picked:
+            date_col, vendor_col = st.columns(2)
+            date_col.date_input("Contract renews on", value=state.contract_renewal_date,
+                                key=f"renewal_{c.domain}", format="YYYY-MM-DD")
+            vendor_col.text_input("Locked in with", value=state.locked_vendor,
+                                  key=f"vendor_{c.domain}", placeholder="e.g. Workday",
+                                  max_chars=60)
+        if (picked != state.red_flags or ("legacy_lock_in" in picked and (
+                st.session_state.get(f"renewal_{c.domain}") != state.contract_renewal_date
+                or st.session_state.get(f"vendor_{c.domain}", "") != state.locked_vendor))):
+            st.button("Save red flags", type="primary", key=f"save_flags_{c.domain}",
+                      on_click=_save_flags, args=(c.domain,))
+        if err := st.session_state.pop("flag_error", None):
+            st.error(err, icon=":material/error:")
+    for t in db.list_tasks(c.domain):
+        st.markdown(f":material/event: Follow-up due **{t.due:%b %d, %Y}**: {md(t.title)}")
+
 # --- Why now brief --------------------------------------------------------------------------
-NO_SIGNALS = ("No buying signals yet, so there is nothing to ground it on. Re-run discovery to "
-              "collect signals.")
+NO_SIGNALS = ("No positive buying signal yet, so there is nothing to ground it on. Re-run "
+              "discovery to collect signals.")
 with st.container(border=True):
     with st.container(horizontal=True, vertical_alignment="center"):
         st.subheader("Why now", help="Every claim cites the signals it comes from. A claim "
                      "citing an unknown signal, or a number that isn't in the data, is rejected.")
-        brief = ai_view.draft(briefs.task(c), key="write_brief") if c.signals else None
-    if not c.signals:
+        brief = ai_view.draft(briefs.task(c), key="write_brief") if briefs.grounds(c) else None
+    if not briefs.grounds(c):
         st.caption(NO_SIGNALS)
     else:
         if brief:
@@ -217,8 +292,8 @@ with st.container(border=True):
     with st.container(horizontal=True, vertical_alignment="center"):
         st.subheader("Talk tracks", help="One per persona among this account's contacts.")
         tracks = (ai_view.draft(talk_tracks.task(c, people), key="write_tracks")
-                  if c.signals else None)
-    if not c.signals:
+                  if briefs.grounds(c) else None)
+    if not briefs.grounds(c):
         st.caption(NO_SIGNALS)
     else:
         if tracks:
