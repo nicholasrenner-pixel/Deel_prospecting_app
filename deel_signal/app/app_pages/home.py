@@ -1,14 +1,23 @@
-"""Pipeline overview: KPIs, a US map of account HQs, the top 10 to call today, and lookalikes."""
+"""Pipeline overview: the Red Hot strip, KPIs, a heat map, a US map of account HQs, the top 10
+to call today, lookalikes and recent activity."""
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from deel_signal.ai.lookalikes import lookalikes
+from deel_signal.app.ai_view import md
+from deel_signal.app.design import COLORS, HEAT
+from deel_signal.app.ui import ago, heat_pill, score_ring, skeleton, slow
 from deel_signal.collectors.locations import US_STATES
 from deel_signal.core import db
 from deel_signal.core.models import utcnow
+from deel_signal.core.routing import Routing
 from deel_signal.core.scoring import active_config, country_name, why_now
+
+ACCOUNT_PAGE = "app_pages/account.py"
+FEED_ACTIONS = {"enrich": "Enriched", "account_update": "Updated", "scoring_saved": "Scoring",
+                "seed": "Sample data", "export": "Export", "migrate": "Migration"}
 
 st.title("Pipeline overview")
 
@@ -20,6 +29,28 @@ if not companies:
         icon=":material/inbox:",
     )
     st.stop()
+
+loading = st.empty()
+loading.html(skeleton(4, "Loading the pipeline"))
+slow()
+loading.empty()
+
+# --- Red Hot: the accounts to call first ----------------------------------------------------
+red_hot = [c for c in companies if c.temperature == "HOT"][:4]
+if red_hot:
+    st.subheader(":material/local_fire_department: Red Hot", anchor="red-hot",
+                 help="HOT accounts: a score of 75 or more and not locked into a contract.")
+    with st.container(horizontal=True):
+        for i, c in enumerate(red_hot):
+            with st.container(border=True, key=f"ds_hot_{i}", width=300):
+                st.html(f'<div class="ds-row">{score_ring(c.total_score, c.temperature)}'
+                        f"<div><strong>{c.name}</strong><br>{heat_pill(c.temperature)}</div></div>")
+                st.caption(why_now(c, 1))
+                if c.primary_product:
+                    st.caption(Routing(primary=c.primary_product,
+                                       secondary=c.secondary_products).headline())
+                st.page_link(ACCOUNT_PAGE, label="Open account", icon=":material/arrow_forward:",
+                             query_params={"account": c.domain})
 
 contacts = [p for p in db.list_contacts() if p.company_id in {c.id for c in companies}]
 jobs = db.list_jobs()
@@ -73,10 +104,11 @@ with st.container(border=True):
                                + (" and more" if len(names) > 5 else "")})
         map_rows = [r for r in all_states if r["Accounts"]]
         dark = st.context.theme.type == "dark"
-        empty, edge = ("#262833", "#0B0C11") if dark else ("#E4E4EC", "#FFFFFF")
+        mode = COLORS["dark" if dark else "light"]
+        empty, edge = mode["secondary"], mode["bg"]
         fig = px.choropleth(pd.DataFrame(all_states), locations="code",
                             locationmode="USA-states", scope="usa", color="Accounts",
-                            hover_name="State", color_continuous_scale=[empty, "#5B5BD6"],
+                            hover_name="State", color_continuous_scale=[empty, mode["accent"]],
                             hover_data={"code": False, "Accounts": True, "Companies": True})
         fig.update_traces(marker_line_color=edge)
         fig.update_geos(bgcolor="rgba(0,0,0,0)", showlakes=False)
@@ -90,6 +122,38 @@ with st.container(border=True):
                    + (f" {unmapped} more don't publish their state." if unmapped else ""))
         st.plotly_chart(fig, alt=f"US map of where pipeline accounts are headquartered, by "
                                  f"state; {top['State']} has the most.")
+
+# --- Heat map: every account, sized by score, colored by temperature -------------------------
+order = ["HOT", "WARM", "COLD", "NURTURE", "DISQUALIFIED"]
+heat_sorted = sorted(companies, key=lambda c: (order.index(c.temperature), -c.total_score))
+with st.container(border=True):
+    st.subheader("Heat map")
+    counts = {t: sum(c.temperature == t for c in companies) for t in order}
+    st.caption(" · ".join(f"{t.title()} {n}" for t, n in counts.items() if n)
+               + ". Click a tile, or pick an account below, to open it.")
+    tiles = [{"name": c.name, "value": max(c.total_score, 1),  # a 0 score still gets a tile
+              "score": c.total_score, "temperature": c.temperature,
+              "itemStyle": {"color": HEAT[c.temperature][0]}} for c in heat_sorted]
+    heat = st.echarts_chart({
+        "tooltip": {"formatter": "{b}: {c}"},
+        "series": [{"type": "treemap", "data": tiles, "roam": False, "nodeClick": False,
+                    "selectedMode": "single", "breadcrumb": {"show": False},
+                    "label": {"show": True, "formatter": "{b}", "color": "#FFFFFF"},
+                    "itemStyle": {"borderColor": "rgba(255,255,255,0.6)", "borderWidth": 1,
+                                  "gapWidth": 2},
+                    "select": {"itemStyle": {"borderColor": "#FFFFFF", "borderWidth": 3}}}],
+    }, height=320, key="heat_map", on_select="rerun",
+        alt=f"Heat map of {len(companies)} accounts, sized by score and colored by temperature.")
+    # ECharts numbers treemap nodes depth-first from a virtual root, so tile i is index i + 1.
+    picked = [i - 1 for g in heat.selection.selected for i in g["data_indices"]
+              if 0 < i <= len(heat_sorted)]
+    if picked:
+        st.switch_page(ACCOUNT_PAGE, query_params={"account": heat_sorted[picked[0]].domain})
+    jump = st.selectbox("Open an account", [c.name for c in heat_sorted], index=None,
+                        placeholder="Pick an account to open", key="heat_jump")
+    if jump:
+        st.switch_page(ACCOUNT_PAGE, query_params={
+            "account": next(c.domain for c in heat_sorted if c.name == jump)})
 
 # --- Top 10 to call today -------------------------------------------------------------------
 top = pd.DataFrame(
@@ -162,6 +226,16 @@ with st.container(border=True):
             },
             alt="Accounts most similar to the top 5, with what they have in common.",
         )
+
+# --- Recent activity ------------------------------------------------------------------------
+feed = [e for e in db.list_audit(200) if e.action in FEED_ACTIONS][:8]
+with st.container(border=True):
+    st.subheader("Recent activity")
+    if not feed:
+        st.caption("Nothing yet. Discovery runs, account updates and exports show up here.")
+    for e in feed:
+        st.markdown(f":gray-badge[{FEED_ACTIONS[e.action]}] {md(e.detail)} "
+                    f":gray[{ago(e.at)}]")
 
 if click := st.session_state.get("open_account"):
     st.switch_page("app_pages/account.py", query_params={"account": companies[click.row].domain})

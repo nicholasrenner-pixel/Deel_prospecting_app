@@ -9,6 +9,7 @@ import pycountry
 import streamlit as st
 
 from deel_signal.ai.llm import AiError
+from deel_signal.app.ui import globe, radar, slow, step_state, waterfall
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.dedupe import canonical_domain
@@ -78,6 +79,10 @@ def run_discovery(domains: list[str], hq_hints: dict[str, str] | None = None) ->
         return
 
     status = {d: dict.fromkeys(STAGES, "pending") for d in domains}
+    scanning = st.empty()
+    scanning.html(radar(f"Scanning {len(domains)} {'company' if len(domains) == 1 else 'companies'}"
+                        ": website, job boards, press pages and contact providers"))
+    steps = st.empty()
     progress = st.progress(0.0, text="Starting")
     board = st.empty()
 
@@ -91,11 +96,16 @@ def run_discovery(domains: list[str], hq_hints: dict[str, str] | None = None) ->
                        for s in row.values())
         progress.progress(finished / (len(domains) * len(STAGES)),
                           text=f"{domain}: {stage} {state}")
+        steps.html(waterfall([(s, step_state(v)) for s, v in status[domain].items()],
+                             label=f"{domain} stages"))
         render()
 
     render()
+    slow()
     results = asyncio.run(discover(domains, on_update, hq_hints=hq_hints))
     progress.progress(1.0, text="Done")
+    scanning.empty()
+    steps.empty()
 
     found = [r for r in results if r.company]
     if found:
@@ -170,14 +180,19 @@ with by_icp, st.form("icp"):
     limit = st.slider("Companies to find", 1, MAX_DOMAINS, 10)
     if st.form_submit_button("Find companies and signals", icon=":material/filter_alt:",
                              type="primary"):
+        searching = st.empty()
+        searching.html(globe("Searching for companies that match. A web search takes 20 to "
+                             "60 seconds."))
         try:
-            with st.spinner("Searching", show_time=True):
-                label, hits, spent = asyncio.run(search_icp(IcpFilters(
-                    employee_min=emp[0], employee_max=emp[1], hq_countries=hq,
-                    industries=industries, limit=limit)))
+            slow()
+            label, hits, spent = asyncio.run(search_icp(IcpFilters(
+                employee_min=emp[0], employee_max=emp[1], hq_countries=hq,
+                industries=industries, limit=limit)))
         except AiError as e:
             st.error(str(e), icon=":material/error:")
             label, hits, spent = "-", [], 0.0
+        finally:
+            searching.empty()
         if not label:
             st.info("ICP search needs ANTHROPIC_API_KEY (web search) or APOLLO_API_KEY in .env, "
                     "or demo mode.", icon=":material/key:")

@@ -5,14 +5,13 @@ from typing import get_args
 
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 import streamlit as st
 from pydantic import ValidationError
 
 from deel_signal.ai import briefs, talk_tracks
 from deel_signal.app import ai_view
 from deel_signal.app.ai_view import cited
-from deel_signal.app.ui import temp_badge
+from deel_signal.app.ui import heat_pill, score_ring, temp_badge
 from deel_signal.core import db, workflow
 from deel_signal.core.facts import product
 from deel_signal.core.models import AccountStatus, Company, RedFlag, utcnow
@@ -66,14 +65,9 @@ st.caption(" · ".join(links))
 # --- Score -----------------------------------------------------------------------------------
 score_col, why_col, facts_col = st.columns([1, 2, 1.3])
 with score_col, st.container(border=True, height="stretch"):
-    gauge = go.Figure(go.Indicator(
-        mode="gauge+number",
-        value=c.total_score,
-        number={"suffix": "/100", "valueformat": ".0f"},
-        gauge={"axis": {"range": [0, 100]}},
-    ))
-    gauge.update_layout(margin={"l": 20, "r": 20, "t": 10, "b": 0}, height=180)
-    st.plotly_chart(gauge, alt=f"Gauge showing a score of {c.total_score:.0f} out of 100.")
+    st.html(f'<div class="ds-row">{score_ring(c.total_score, c.temperature, 104)}'
+            f'<div>{heat_pill(c.temperature)}<div class="ds-muted">Score out of 100</div></div>'
+            "</div>")
     t = cfg.temperature
     st.markdown(f"{temp_badge(c.temperature)} HOT at {t.hot:g}+, WARM at {t.warm:g}+",
                 help=f"{c.raw_score:g} of {MAX_POSSIBLE:g} possible points, as a score out of "

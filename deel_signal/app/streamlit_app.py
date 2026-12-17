@@ -5,13 +5,16 @@ import threading
 from datetime import timedelta
 
 import streamlit as st
+from streamlit.navigation.page import StreamlitPage
 
 from deel_signal import maintenance
+from deel_signal.app import ui
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.dedupe import is_demo_domain
 
 st.set_page_config(page_title="Deel Signal", page_icon=":material/insights:", layout="wide")
+ui.inject_css()
 
 
 
@@ -32,7 +35,7 @@ daily_maintenance(str(get_settings().db_path))
 if get_settings().anthropic_api_key:
     preload_claude_sdk()
 
-page = st.navigation({
+PAGES = {
     "Prospecting": [
         st.Page(
             "app_pages/home.py",
@@ -90,15 +93,58 @@ page = st.navigation({
             help="Region rules, suppression list, data subject requests, retention, the audit "
             "log and crawler rules.",
         ),
+        st.Page(
+            "app_pages/styleguide.py",
+            title="Styleguide",
+            icon=":material/palette:",
+            help="Every UI component and state, with the design tokens behind them.",
+        ),
     ],
-})
+}
+page = st.navigation(PAGES)
+companies = db.list_companies()
+
+
+@st.dialog("Jump to", width="medium")
+def command_palette() -> None:
+    """Ctrl+K: any account, contact or page, by typing part of its name."""
+    by_id = {c.id: c for c in companies}
+    every = [p for pages in PAGES.values() for p in pages]
+    targets: dict[str, tuple[StreamlitPage, dict[str, str]]] = {
+        f"Page: {p.title}": (p, {}) for p in every}
+    account = next(p for p in every if p.url_path == "account")
+    for c in companies:
+        targets[f"Account: {c.name} ({c.domain})"] = (account, {"account": c.domain})
+    for person in db.list_contacts():
+        if (c := by_id.get(person.company_id)) is not None:
+            label = f"Contact: {person.full_name}, {person.title or 'no title'} at {c.name}"
+            targets[label] = (account, {"account": c.domain})
+    choice = st.selectbox("Search", list(targets), index=None,
+                          placeholder="Type an account, contact or page",
+                          label_visibility="collapsed")
+    st.caption("Arrow keys to move, Enter to open, Esc to close.")
+    if choice:
+        target, params = targets[choice]
+        st.switch_page(target, query_params=params)
+
 
 with st.sidebar:
     st.markdown("**Deel Signal**")
     st.caption("Account and contact intelligence for global-hiring prospects.")
+    if st.button("Search", icon=":material/search:", shortcut="Ctrl+K", width="stretch",
+                 help="Jump to any account, contact or page"):
+        command_palette()
+
+# A toast and a burst of sparks when an account turns HOT since this session last looked.
+hot = {c.domain: c.name for c in companies if c.temperature == "HOT"}
+if (seen := st.session_state.get("hot_seen")) is not None:
+    for domain in hot.keys() - seen:
+        st.toast(f"{hot[domain]} just turned HOT", icon=":material/local_fire_department:")
+        st.html(ui.ember())
+st.session_state["hot_seen"] = set(hot)
 
 # The banner also shows with demo mode off while the fictional dataset is still loaded.
-demo = [is_demo_domain(c.domain) for c in db.list_companies()]
+demo = [is_demo_domain(c.domain) for c in companies]
 if get_settings().demo_mode or any(demo):
     st.warning(
         ("Companies on the reserved `.example` domains, and their people, emails and phones, "

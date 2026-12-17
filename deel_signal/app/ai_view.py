@@ -8,6 +8,7 @@ import streamlit as st
 from pydantic import BaseModel
 
 from deel_signal.ai import llm
+from deel_signal.app.ui import skeleton
 from deel_signal.core.models import Company
 from deel_signal.core.scoring import SIGNAL_LABELS
 
@@ -27,8 +28,14 @@ def draft(task: llm.Task[T], key: str) -> llm.Draft[T] | None:
     if st.button(label, key=key, icon=":material/auto_awesome:",
                  help="Calls Claude with this account's signals. The answer is cached, so "
                       "showing it again is free."):
-        with st.spinner("Claude is writing. This takes 10 to 30 seconds."):
+        writing = st.empty()
+        with writing.container():
+            st.caption("Claude is writing. This takes 10 to 30 seconds.")
+            st.html(skeleton(4, "Claude is writing"))
+        try:
             d = llm.draft(task, write=True)
+        finally:
+            writing.empty()
     return d
 
 
