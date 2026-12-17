@@ -11,8 +11,9 @@ from pydantic import ValidationError
 from deel_signal.ai import briefs, talk_tracks
 from deel_signal.app import ai_view
 from deel_signal.app.ai_view import cited
-from deel_signal.app.ui import heat_pill, score_ring, temp_badge
+from deel_signal.app.ui import heat_pill, score_ring, show_battlecard, temp_badge
 from deel_signal.core import db, workflow
+from deel_signal.core.battlecards import card_for
 from deel_signal.core.facts import product
 from deel_signal.core.models import AccountStatus, Company, RedFlag, utcnow
 from deel_signal.core.routing import Routing
@@ -103,6 +104,14 @@ with facts_col, st.container(border=True, height="stretch"):
     if c.competitor_in_use:
         st.markdown(f":orange-badge[:material/swap_horiz: Uses {c.competitor_in_use}] "
                     "displacement opportunity")
+
+# --- Battlecard for the competitor they use ---------------------------------------------------
+if card := card_for(c.competitor_in_use):
+    with st.expander(f":material/swords: Battlecard: {card.name}", expanded=False):
+        show_battlecard(card)
+elif c.competitor_in_use:
+    st.caption(f"No battlecard for {c.competitor_in_use} yet. Add one to "
+               "`config/battlecards.yaml`.")
 
 # --- Product routing ---------------------------------------------------------------------------
 if c.primary_product:

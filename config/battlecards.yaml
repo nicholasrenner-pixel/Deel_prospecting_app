@@ -1,0 +1,167 @@
+# Battlecards for the competitors and alternatives an SDR meets most.
+#
+# Rules (tests/test_battlecards.py enforces them):
+# - A competitor's claim is quoted from its own site, with the page and the date checked.
+#   Where the site couldn't be read, the card carries `todo` and shows no claim.
+# - Deel's side is only references to config/deel_facts.yaml (facts and products), never
+#   new text about Deel. Questions and replies contain no figures at all.
+# - No claim about what a competitor can't do: ask questions that let the prospect find out.
+#
+# Checked on 2026-12-17. Sites change: re-check a quote before you repeat it to a prospect.
+
+cards:
+  remote:
+    name: Remote
+    aliases: [remote, remote.com]
+    category: EOR, payroll and contractors
+    claim:
+      quote: "Available in 150+ countries."
+      source_url: https://remote.com/
+      last_verified: 2026-12-17
+    deel_facts: [owned_entities, eor_countries]
+    deel_products: [eor, contractors, payroll]
+    questions:
+      - Which countries are you hiring in next, and is each one covered the way you need?
+      - Do your contractors and employees sit in the same tool today?
+      - When did you last compare what you pay per employee per month?
+    objection:
+      they_say: We already use Remote and it works.
+      you_say: Good to hear. Most teams we talk to stay put until a new country or a contractor question comes up. Is either of those on your list this year?
+
+  oyster:
+    name: Oyster
+    aliases: [oyster, oyster hr, oysterhr]
+    category: EOR and contractors
+    claim:
+      quote: "Hire, pay, and care for talent in 180+ countries."
+      source_url: https://www.oysterhr.com/
+      last_verified: 2026-12-17
+    deel_facts: [owned_entities, eor_onboarding]
+    deel_products: [eor, contractor_of_record, hr]
+    questions:
+      - In the countries you hire in most, who is the legal employer on the contract?
+      - How long did your last international hire take from offer to first day?
+      - Who answers your team's local payroll and benefits questions?
+    objection:
+      they_say: Oyster covers more countries.
+      you_say: Coverage on paper matters less than the countries you actually hire in. Which three are next for you? I can show you how we run those.
+
+  papaya:
+    name: Papaya Global
+    aliases: [papaya, papaya global]
+    category: Global payroll and EOR
+    todo: papayaglobal.com blocked the fetch on 2026-12-17. Verify their coverage claim on their own site before quoting it.
+    source_url: https://www.papayaglobal.com/
+    deel_facts: [owned_entities]
+    deel_products: [payroll, eor]
+    questions:
+      - Which countries run through an in-country partner rather than an entity of the provider?
+      - How many payroll calendars do you reconcile each month?
+      - Is HR data in the same system as payroll?
+    objection:
+      they_say: Papaya already runs our payroll.
+      you_say: Makes sense. Where it usually comes up is hiring someone in a country you don't run payroll in yet. Is that on the plan?
+
+  g_p:
+    name: G-P (Globalization Partners)
+    aliases: [g-p, gp, globalization partners]
+    category: EOR
+    claim:
+      quote: "Build global teams, without new legal entities."
+      source_url: https://www.globalization-partners.com/
+      last_verified: 2026-12-17
+    deel_facts: [owned_entities, eor_countries]
+    deel_products: [eor, contractors, payroll]
+    questions:
+      - Do you pay contractors through G-P too, or separately?
+      - Who runs payroll for the people you employ through your own entities?
+      - How do you see headcount across every country in one place today?
+    objection:
+      they_say: We're under contract with G-P.
+      you_say: Understood. When does it come up for renewal? Teams usually start comparing a few months before, and I'd rather be useful then than pushy now.
+
+  multiplier:
+    name: Multiplier
+    aliases: [multiplier, usemultiplier]
+    category: EOR, contractors and payroll
+    todo: usemultiplier.com blocked the fetch on 2026-12-17. Verify their entity claim on their own site before quoting it.
+    source_url: https://www.usemultiplier.com/
+    deel_facts: [owned_entities, eor_onboarding]
+    deel_products: [eor, contractors]
+    questions:
+      - In which of your countries is the legal employer Multiplier's own entity?
+      - How do you handle a contractor who starts to work like an employee?
+      - What would you change about onboarding a new country?
+    objection:
+      they_say: Multiplier is cheaper.
+      you_say: Price matters. It helps to compare the whole cost per country, including contractors and payroll. Want to run that comparison on your next two hires?
+
+  rippling:
+    name: Rippling
+    aliases: [rippling]
+    category: HR, payroll and EOR
+    claim:
+      quote: "Rippling handles the legal, compliance, and payroll complexity in 115 countries"
+      source_url: https://www.rippling.com/products/payroll/employer-of-record
+      last_verified: 2026-12-17
+    deel_facts: [eor_countries, owned_entities]
+    deel_products: [eor, hr, it]
+    questions:
+      - Are the countries you hire in next all on Rippling's EOR list?
+      - Who is the legal employer in each of those countries?
+      - How do you pay contractors outside your payroll countries?
+    objection:
+      they_say: Rippling is our HR system and we want one tool.
+      you_say: Keeping one system of record makes sense. Many teams keep their HR system and use Deel where they hire abroad. Which countries are hardest for you today?
+
+  wise_paypal:
+    name: Wise or PayPal for contractor payouts
+    aliases: [wise, paypal, payoneer]
+    category: Payments only
+    claim:
+      quote: "Send money to 140+ countries and hold multiple currencies, all in one place."
+      source_url: https://wise.com/us/blog/batchtransfer-payments-to-foreign-contractors
+      last_verified: 2026-12-17
+      note: Wise's quote. Wise's other pages give other counts. No PayPal or Payoneer quote checked.
+    deel_facts: [contractor_countries]
+    deel_products: [contractors, contractor_of_record]
+    questions:
+      - Who writes and stores your contractor agreements today?
+      - How do you collect tax forms and invoices from each contractor?
+      - Has anyone checked whether a long-term contractor should be an employee?
+    objection:
+      they_say: We just send contractors money through Wise.
+      you_say: That covers the payment. The harder parts are the contract, the paperwork and the misclassification risk. Who owns those today?
+
+  gusto:
+    name: Gusto (international contractors)
+    aliases: [gusto]
+    category: Contractor payments
+    claim:
+      quote: "Hire and pay contractors in 120+ countries"
+      source_url: https://gusto.com/product/global/gcp
+      last_verified: 2026-12-17
+      note: That page covers contractors only; it offers no EOR.
+    deel_facts: [eor_countries, contractor_countries]
+    deel_products: [eor, contractors]
+    questions:
+      - What happens when you want to hire someone abroad as a full-time employee?
+      - Are any contractors abroad working full time for you?
+      - Would you keep US payroll in Gusto and run everyone abroad elsewhere?
+    objection:
+      they_say: Gusto runs our payroll, so we pay contractors there too.
+      you_say: Makes sense for US payroll. The question comes up when you want to hire abroad as an employee. Is that on the plan?
+
+  own_entity:
+    name: "We'll set up our own entity"
+    aliases: [own entity, our own entity]
+    category: Alternative
+    deel_facts: [eor_onboarding, eor_countries]
+    deel_products: [eor, payroll]
+    questions:
+      - How many people do you expect to hire in that country in the next year?
+      - Who will run payroll, benefits and filings once the entity exists?
+      - What do you do for the hires you want to make before it's ready?
+    objection:
+      they_say: We'll just open our own entity.
+      you_say: That's right for some countries. Teams often use EOR for the first hires and move them to their own entity later. Would that help you start sooner?

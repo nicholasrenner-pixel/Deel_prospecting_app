@@ -16,6 +16,7 @@ from typing import Literal
 import streamlit as st
 
 from deel_signal.app.design import HEAT, css_variables
+from deel_signal.core.battlecards import Battlecard
 from deel_signal.core.models import Temperature, utcnow
 
 CSS = Path(__file__).parent / "static" / "app.css"
@@ -113,6 +114,22 @@ def slow(seconds: float = 1.5) -> None:
         st.session_state["slow"] = True
     if st.session_state.get("slow"):
         time.sleep(seconds)
+
+
+def show_battlecard(card: Battlecard) -> None:
+    """Their claim (quoted, with the source), Deel's sourced facts, questions and one objection."""
+    st.markdown(f"**{card.name}** :gray-badge[{card.category}]")
+    if card.claim:
+        cl = card.claim
+        st.markdown(f'They say: "{cl.quote}" ([source]({cl.source_url}), checked '
+                    f"{cl.last_verified:%b %d, %Y})" + (f". {cl.note}" if cl.note else ""))
+    elif card.todo:
+        st.caption(f":material/pending: {card.todo}"
+                   + (f" ([their site]({card.source_url}))" if card.source_url else ""))
+    st.markdown("Deel: " + "; ".join(f"[{f.claim}]({f.source_url})" for f in card.facts())
+                + "\n\nLead with: " + ", ".join(p.name for p in card.products()))
+    st.markdown("Ask:\n" + "\n".join(f"- {q}" for q in card.questions))
+    st.markdown(f'If they say "{card.objection.they_say}"\n\n> {card.objection.you_say}')
 
 
 def ago(at: datetime, now: datetime | None = None) -> str:
