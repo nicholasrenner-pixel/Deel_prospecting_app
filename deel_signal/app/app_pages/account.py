@@ -14,7 +14,9 @@ from deel_signal.app import ai_view
 from deel_signal.app.ai_view import cited
 from deel_signal.app.ui import temp_badge
 from deel_signal.core import db, workflow
+from deel_signal.core.facts import product
 from deel_signal.core.models import AccountStatus, Company, RedFlag, utcnow
+from deel_signal.core.routing import Routing
 from deel_signal.core.scoring import (
     DQ_REASON_LABELS,
     ICP_MAX,
@@ -107,6 +109,20 @@ with facts_col, st.container(border=True, height="stretch"):
     if c.competitor_in_use:
         st.markdown(f":orange-badge[:material/swap_horiz: Uses {c.competitor_in_use}] "
                     "displacement opportunity")
+
+# --- Product routing ---------------------------------------------------------------------------
+if c.primary_product:
+    routing = Routing(primary=c.primary_product, secondary=c.secondary_products,
+                      reasons=c.routing_reasons)
+    with st.container(border=True):
+        st.subheader(routing.headline(), help="Chosen by rules from the same signals as the "
+                     "score, so the same account always routes the same way.")
+        cols = st.columns(len(routing.reasons))
+        for col, (key, reasons) in zip(cols, routing.reasons.items(), strict=True):
+            p = product(key)
+            role = ":blue-badge[Lead]" if key == routing.primary else ":gray-badge[Expand]"
+            col.markdown(f"**[{p.name}]({p.source_url})** {role}\n"
+                         + "\n".join(f"- {md(r)}" for r in reasons))
 
 # --- The rep's read: status, red flags, disqualification -------------------------------------
 state = db.get_state(c.domain)

@@ -16,6 +16,8 @@ from sqlalchemy import JSON, Column
 from sqlmodel import Field as SQLField
 from sqlmodel import SQLModel
 
+from deel_signal.core.facts import ProductKey
+
 Persona = Literal[
     "CHRO/VP People", "People Ops", "Talent/Recruiting", "CFO/Finance", "Founder/CEO", "IT"
 ]
@@ -101,6 +103,10 @@ class Company(BaseModel):
     temperature: Temperature = "COLD"
     red_flags: list[RedFlag] = []  # in effect at the last scoring: set by the rep or detected
     score_explanation: list[str] = []
+    # Product routing at the last scoring (core.routing): lead with one, expand into the others.
+    primary_product: ProductKey | None = None
+    secondary_products: list[ProductKey] = []
+    routing_reasons: dict[ProductKey, list[str]] = {}
     signals: list[Signal] = []
 
     @computed_field  # type: ignore[prop-decorator]

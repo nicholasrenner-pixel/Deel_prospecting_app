@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
-from deel_signal.core.facts import deel_facts, facts_text
+from deel_signal.core.facts import deel_facts, facts_text, product
 from deel_signal.core.models import Company, utcnow
 from deel_signal.core.scoring import RED_FLAG_LABELS, SIGNAL_LABELS, country_name
 
@@ -182,6 +182,9 @@ def account_context(c: Company, signal_limit: int = 10) -> dict[str, Any]:
             "hr_stack": c.detected_hr_stack,
             "competitor_in_use": c.competitor_in_use,
             **({"red_flags": [RED_FLAG_LABELS[f] for f in c.red_flags]} if c.red_flags else {}),
+            **({"lead_product": product(c.primary_product).name,
+                "expand_products": [product(k).name for k in c.secondary_products]}
+               if c.primary_product else {}),
         },
         "signals": [{
             "signal_id": str(s.id),

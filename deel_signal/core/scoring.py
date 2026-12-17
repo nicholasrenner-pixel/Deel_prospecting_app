@@ -26,6 +26,7 @@ from deel_signal.core.models import (
     Temperature,
     utcnow,
 )
+from deel_signal.core.routing import route
 
 # Choices for the ICP search and the target-industry picker. Free text is still accepted.
 INDUSTRIES = (
@@ -129,6 +130,7 @@ class Score(NamedTuple):
     raw: float  # points before normalizing
     temperature: Temperature
     red_flags: list[RedFlag]  # in effect: set by the rep or detected
+    by_type: dict[SignalType, float]  # the decayed intent points each signal type earned
 
 
 ICP_MAX = INTENT_MAX = 50.0
@@ -243,7 +245,7 @@ def score_company(c: Company, cfg: ScoringConfig, now: datetime,
         fit.append(f"Target industry: {c.industry} (+{k.industry_points:g})")
 
     # Intent: strongest decayed signal per type, so ten job posts don't count ten times.
-    best: dict[str, tuple[float, str]] = {}
+    best: dict[SignalType, tuple[float, str]] = {}
     for s in c.signals:
         pts = signal_points(s, cfg, now)
         days = max(0, (now - s.detected_at).days)
@@ -272,16 +274,20 @@ def score_company(c: Company, cfg: ScoringConfig, now: datetime,
     else:
         temp = temperature(total, cfg)
     return Score(round(icp, 1), round(intent, 1), total, lead + intent_reasons + fit
-                 + flag_reasons, raw, temp, sorted(flags))
+                 + flag_reasons, raw, temp, sorted(flags),
+                 {t: p for t, (p, _) in best.items()})
 
 
 def apply_score(c: Company, cfg: ScoringConfig, now: datetime,
                 state: AccountState | None = None) -> Company:
     s = score_company(c, cfg, now, state)
+    r = route(c, s.by_type, s.red_flags)
     return c.model_copy(update={"icp_score": s.icp, "intent_score": s.intent,
                                 "total_score": s.total, "raw_score": s.raw,
                                 "temperature": s.temperature, "red_flags": s.red_flags,
-                                "score_explanation": s.reasons})
+                                "score_explanation": s.reasons, "primary_product": r.primary,
+                                "secondary_products": r.secondary,
+                                "routing_reasons": r.reasons})
 
 
 def why_now(c: Company, n: int = 3) -> str:
