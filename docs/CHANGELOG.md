@@ -2,6 +2,18 @@
 
 Calls I made without asking are marked **Call:**. Tell me if you'd decide differently.
 
+## v2, Phase 4: exports (2026-12-18)
+
+- **Exports page.** The account list as CSV (score, temperature, status, lead product, why now)
+  and a one-page **PDF brief** per account (ReportLab): score and route, why now, the people,
+  the AE handoff, research notes and the last touches. Fields with no licensed source print
+  "Not available from licensed sources". Fictional accounts carry the demo label.
+- **Safer CSVs.** Every CSV (contacts, HubSpot, Salesforce, accounts) is UTF-8 with a BOM, so
+  Excel shows accented names, and any cell starting with = + - or @ is made text, so a
+  scraped value can't run as a spreadsheet formula.
+- Every download is written to the audit log. Tests read the PDF back with pypdf.
+- **Call:** no in-app PDF preview: Streamlit's viewer needs another component package.
+
 ## v2, Phase 3: SDR features (2026-12-17)
 
 - **Battlecards** for Remote, Oyster, Papaya Global, G-P, Multiplier, Rippling, Wise/PayPal,

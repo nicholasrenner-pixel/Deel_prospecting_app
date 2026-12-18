@@ -109,7 +109,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
     for fmt, label in (("csv", "CSV"), ("hubspot", "HubSpot"), ("salesforce", "Salesforce")):
         export = csv_export.build(shown, companies, fmt)
         st.download_button(
-            f"Export {label}", export.text, file_name=export.filename, mime="text/csv",
+            f"Export {label}", export.data, file_name=export.filename, mime="text/csv",
             icon=":material/download:", disabled=not export.exported, key=f"export_{fmt}",
             on_click=csv_export.log_download, args=(export,),
             help="The filtered contacts, minus anyone on the suppression list. HubSpot and "

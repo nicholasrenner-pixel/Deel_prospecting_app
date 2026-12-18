@@ -11,8 +11,9 @@ from uuid import UUID
 
 from deel_signal.core import db
 from deel_signal.core.compliance import Suppression, field_sources
-from deel_signal.core.models import Company, Contact, FieldValue
-from deel_signal.core.scoring import country_name
+from deel_signal.core.facts import product
+from deel_signal.core.models import AccountState, Company, Contact, FieldValue
+from deel_signal.core.scoring import country_name, why_now
 from deel_signal.exports.crm_schema import FORMATS
 
 
@@ -26,6 +27,42 @@ class Export:
     @property
     def filename(self) -> str:
         return f"deel_signal_contacts_{self.fmt}.csv"
+
+    @property
+    def data(self) -> bytes:
+        """UTF-8 with a BOM, so Excel shows accents and non-Latin names correctly."""
+        return BOM + self.text.encode("utf-8")
+
+
+BOM = b"\xef\xbb\xbf"
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe(value: str) -> str:
+    """Stop spreadsheet formula injection (OWASP): a cell starting with = + - @ is text."""
+    return "'" + value if value.startswith(FORMULA_START) else value
+
+
+def to_csv(rows: list[dict[str, str]]) -> str:
+    out = io.StringIO()
+    if rows:
+        w = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: safe(v) for k, v in r.items()} for r in rows)
+    return out.getvalue()
+
+
+def accounts_csv(companies: list[Company], states: dict[str, AccountState]) -> str:
+    """One row per account: score, temperature, status, route and why now."""
+    return to_csv([{
+        "company": c.name, "domain": c.domain, "website": str(c.website),
+        "hq_country": c.hq_country or "", "hq_state": c.hq_state or "",
+        "employees": str(c.employee_count or ""), "industry": c.industry or "",
+        "score": f"{c.total_score:.0f}", "temperature": c.temperature,
+        "status": states[c.domain].status if c.domain in states else "New",
+        "lead_product": product(c.primary_product).name if c.primary_product else "",
+        "competitor": c.competitor_in_use or "", "why_now": why_now(c, 3),
+    } for c in companies])
 
 
 def _value(f: FieldValue | None) -> str:
@@ -67,12 +104,7 @@ def build(contacts: list[Contact], companies: dict[UUID, Company], fmt: str) -> 
             continue
         rec = record(c, company)
         rows.append({f.column: rec[f.key] for f in mapping} if mapping else rec)
-    out = io.StringIO()
-    if rows:
-        w = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
-    return Export(fmt, out.getvalue(), len(rows), excluded)
+    return Export(fmt, to_csv(rows), len(rows), excluded)
 
 
 def log_download(e: Export) -> None:

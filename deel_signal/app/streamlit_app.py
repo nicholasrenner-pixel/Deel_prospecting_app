@@ -77,6 +77,12 @@ PAGES = {
             "nothing is ever sent.",
         ),
         st.Page(
+            "app_pages/exports.py",
+            title="Exports",
+            icon=":material/download:",
+            help="The account list as CSV and a one-page PDF brief per account.",
+        ),
+        st.Page(
             "app_pages/analytics.py",
             title="Analytics",
             icon=":material/insights:",
