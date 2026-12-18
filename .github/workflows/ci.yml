@@ -16,3 +16,10 @@ jobs:
       - run: uv run mypy deel_signal/core deel_signal/ai
       # No secrets in CI: tests blank every key and never reach a paid API.
       - run: uv run pytest -q -n 4
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # Build only: no push, no registry login, no secrets.
+      - run: docker build .

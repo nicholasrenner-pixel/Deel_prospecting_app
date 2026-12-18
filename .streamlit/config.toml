@@ -143,6 +143,8 @@ linkColor = "#93C5FD"
 
 [server]
 enableStaticServing = true
+# Uploads are only suppression CSVs and domain lists; 5 MB stops oversized files on the public demo.
+maxUploadSize = 5
 
 # Compliance-first: no usage telemetry leaves the machine.
 [browser]

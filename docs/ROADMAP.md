@@ -37,10 +37,8 @@ dated.
 
 - **Error tracking.** Add Sentry (or similar) once there are real users. It needs an account and
   sends error data to a third party, so the demo uses JSON logs instead.
-- **Upload size cap.** Set `server.maxUploadSize` in `.streamlit/config.toml`. It is Streamlit's
-  default today.
-- **CI.** Build the Docker image and run the browser tests in GitHub Actions, as well as ruff,
-  mypy and pytest.
+- **Browser tests in CI.** Run the browser tests in GitHub Actions, next to ruff, mypy, pytest
+  and the Docker build.
 
 ## Testing and polish
 
