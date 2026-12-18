@@ -13,7 +13,7 @@ run:  ## start the app at http://localhost:8501
 	uv run streamlit run $(APP)
 
 test:
-	uv run pytest -q -n auto
+	uv run pytest -q -n 6  # more workers time out the AppTest page runs on a busy machine
 
 lint:  ## ruff everywhere, mypy --strict on core/ and ai/
 	uv run ruff check . && uv run mypy deel_signal/core deel_signal/ai

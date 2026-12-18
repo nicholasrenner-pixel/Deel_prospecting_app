@@ -60,13 +60,16 @@ or about page: name and title, with the page as the source. Email and phone stay
 
 | Page | What it does |
 |---|---|
-| Pipeline | KPIs, a map of where your accounts are hiring, the top 10 accounts to call today, and look-alikes of your top 5 |
+| Pipeline | Red Hot accounts, a heat map, follow-ups due today, a US map, the top 10 to call, and look-alikes of your top 5 |
 | Account discovery | Paste domains, or search by ICP (Claude web search with a key: each hit with why it fits and an evidence link); runs the collectors and shows each stage as it goes |
-| Account detail | Score gauge with every reason, a "why now" brief, talk tracks per persona, and a signal timeline linking each signal to its source |
+| Account detail | Score ring with every reason, the product route, a competitor battlecard, a "why now" brief, talk tracks per persona, the AE handoff, research notes, the touch log, and a signal timeline linking each signal to its source |
 | Contacts | The buying committee with a badge for every field's source, retrieval date and confidence; CSV / HubSpot / Salesforce export |
+| Call mode | One person at a time in call-window order; log each call with one key, and the cadence schedules itself |
 | Sequences | Email, call opener, voicemail and LinkedIn note per contact. Copy only: the app never sends anything |
+| Exports | The account list as CSV and a one-page PDF brief per account |
+| Analytics | Activity against daily goals, and which signals, personas, routes and steps book meetings |
 | Scoring settings | Weight sliders with live re-ranking |
-| Data providers | Demo-mode toggle, API key status, waterfall order and spend |
+| Data providers | Demo-mode toggle, Apollo key test, restore or delete the sample data, API key status, waterfall order and spend |
 | Compliance | Region rules, suppression list, data subject requests, retention, audit log, crawler rules |
 
 | | |
@@ -176,6 +179,9 @@ uv run python scripts/screenshots.py http://127.0.0.1:8501 docs/screenshots
 
 The Apollo, Hunter and PDL adapters are built from their public API docs and tested against
 mocks of those documented responses; they have not been run against the live APIs.
+
+Deploying (a public demo link on Streamlit Community Cloud, or Docker): [docs/DEPLOY.md](docs/DEPLOY.md).
+Design rules: [docs/DESIGN.md](docs/DESIGN.md). What changed in v2: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## How I'd scale this
 

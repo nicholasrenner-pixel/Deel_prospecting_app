@@ -2,9 +2,11 @@
 
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from deel_signal.core import db
+from deel_signal.core.config import get_settings
 
 APP = str(Path(__file__).parents[1] / "deel_signal" / "app" / "streamlit_app.py")
 
@@ -41,3 +43,12 @@ def test_search_opens_and_jumps_to_an_account(seeded_db: Path) -> None:
     box.set_value(label).run()
     assert not at.exception
     assert at.title[0].value == c.name
+
+
+def test_public_demo_seeds_an_empty_database(tmp_db: Path, monkeypatch: pytest.MonkeyPatch
+                                             ) -> None:
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    get_settings.cache_clear()
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    assert len(db.list_companies()) == 25

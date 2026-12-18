@@ -2,6 +2,18 @@
 
 Calls I made without asking are marked **Call:**. Tell me if you'd decide differently.
 
+## v2, Phase 6: deployment (2026-12-18)
+
+- **Streamlit Community Cloud**, step by step in `docs/DEPLOY.md`. `PUBLIC_DEMO=true` reseeds
+  the fictional data once a day and hides error details from visitors. `requirements.txt` is
+  exported from `uv.lock`.
+- **Call:** the public app gets no API keys. Anyone with the link could otherwise spend your
+  credits and pull real contact data. Live prospecting stays on your machine.
+- **Docker** alternative: non-root user, health check, the database on a volume.
+- **CI**: GitHub Actions runs ruff, mypy and the tests on every push, with no secrets.
+- **Call:** no Sentry. It needs an account and sends error data to a third party; structlog's
+  JSON logs on stdout cover a demo.
+
 ## v2, Phase 5: providers and compliance (2026-12-18)
 
 - **Apollo key test** on Data providers: Apollo's free auth check, no credits spent. Put the key

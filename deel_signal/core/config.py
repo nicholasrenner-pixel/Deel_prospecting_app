@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     demo_mode: bool = True
+    # A public deployment (Streamlit Community Cloud): reseed the fictional data once a day and
+    # show visitors no error details. Leave off on your own machine: reseeding wipes the DB.
+    public_demo: bool = False
     db_path: Path = ROOT / "var" / "deel_signal.db"
     scoring_config: Path = ROOT / "config" / "scoring.yaml"  # defaults, committed
     scoring_override: Path = ROOT / "var" / "scoring.yaml"  # weights saved from Settings

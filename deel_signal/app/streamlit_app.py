@@ -7,7 +7,7 @@ from datetime import timedelta
 import streamlit as st
 from streamlit.navigation.page import StreamlitPage
 
-from deel_signal import maintenance
+from deel_signal import maintenance, seed
 from deel_signal.app import ui
 from deel_signal.core import db
 from deel_signal.core.config import get_settings
@@ -31,6 +31,15 @@ def preload_claude_sdk() -> None:
     threading.Thread(target=importlib.import_module, args=("anthropic",), daemon=True).start()
 
 
+@st.cache_resource(ttl=timedelta(days=1), show_spinner=False)
+def daily_reseed(db_path: str) -> None:
+    """Public demo only: a fresh fictional dataset each day, whatever visitors changed."""
+    seed.main()
+
+
+if get_settings().public_demo:
+    st.set_option("client.showErrorDetails", "none")
+    daily_reseed(str(get_settings().db_path))
 daily_maintenance(str(get_settings().db_path))
 if get_settings().anthropic_api_key:
     preload_claude_sdk()
