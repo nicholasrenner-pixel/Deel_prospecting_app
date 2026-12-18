@@ -44,20 +44,22 @@ def test_call_mode_logs_with_one_key_and_moves_on(seeded_db: Path) -> None:
                  b.key.startswith("outcome_")}
     assert shortcuts == {"No answer": "1", "Left voicemail": "2", "Gatekeeper": "3",
                          "Conversation": "4", "Meeting booked": "5", "Not interested": "n"}
+    before = len(db.list_touches())
     at.text_input(key="call_note").input("Ask for Priya next time")
     at.button(key="outcome_no_answer").click().run()
     assert not at.exception
-    [t] = db.list_touches()
-    assert (t.channel, t.outcome, t.note, t.step) == ("call", "no_answer",
-                                                      "Ask for Priya next time", 1)
+    t = max(db.list_touches(), key=lambda x: x.at)
+    assert len(db.list_touches()) == before + 1
+    assert (t.channel, t.outcome, t.note) == ("call", "no_answer", "Ask for Priya next time")
+    who = db.get_contact(t.contact_id) if t.contact_id else None
+    assert who and who.full_name == first
     assert at.subheader[0].value != first  # moved to the next person
-    assert len([x for x in db.list_tasks() if x.kind == "cadence_step"]) == 4
     at.button(key="outcome_meeting_booked").click().run()
     assert any("Fill in the AE handoff" in s.value for s in at.success)
 
 
-def test_account_page_gates_meeting_booked_on_the_handoff(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_account_page_gates_meeting_booked_on_the_handoff(new_account: Company) -> None:
+    c = new_account
     at = AppTest.from_file(APP, default_timeout=60)
     at.switch_page("app_pages/account.py")
     at.query_params["account"] = c.domain
@@ -78,8 +80,8 @@ def test_account_page_gates_meeting_booked_on_the_handoff(seeded_db: Path) -> No
     assert db.get_state(c.domain).status == "Meeting booked"
 
 
-def test_follow_ups_due_show_on_the_pipeline(seeded_db: Path) -> None:
-    c = db.list_companies(market_only=True)[0]
+def test_follow_ups_due_show_on_the_pipeline(new_account: Company) -> None:
+    c = new_account
     p = db.list_contacts(c.id)[0]
     workflow.log_touch(c.domain, p.id, "call", "no_answer",
                        at=datetime(2026, 1, 5, 15, tzinfo=UTC))  # long ago: all overdue

@@ -4,8 +4,10 @@ from pathlib import Path
 import pytest
 
 from deel_signal import seed
+from deel_signal.core import db
 from deel_signal.core.config import get_settings
 from deel_signal.core.http import Http
+from deel_signal.core.models import Company
 
 
 @pytest.fixture
@@ -31,6 +33,13 @@ def tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 def seeded_db(tmp_db: Path) -> Path:
     seed.main()
     return tmp_db
+
+
+@pytest.fixture
+def new_account(seeded_db: Path) -> Company:
+    """The best-scored sample account nobody has worked: status New, no touches, no tasks."""
+    worked = db.list_states()
+    return next(c for c in db.list_companies() if c.domain not in worked)
 
 
 @pytest.fixture

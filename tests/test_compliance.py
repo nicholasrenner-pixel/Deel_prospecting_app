@@ -40,15 +40,16 @@ def test_normalize_rejects(kind: str, value: str) -> None:
 
 def test_suppression_csv_round_trip_and_flags_contacts(seeded_db: Path) -> None:
     domain, people = lumora_people()
-    p = people[0]
+    p = next(x for x in people if x.work_email)
+    other = next(x for x in people if x is not p)
     assert p.work_email
     text = (f"kind,value,reason\nemail,{p.work_email.value.upper()},asked\nphone,123,\n"
-            f"person,{people[1].full_name} @ {domain},left the company\n")
+            f"person,{other.full_name} @ {domain},left the company\n")
     added, problems = cp.import_csv(text)
     assert added == 2 and len(problems) == 1 and "Row 3" in problems[0]
     assert cp.import_csv(text)[0] == 0  # nothing new the second time
     flagged = {c.full_name for c in db.list_contacts() if c.do_not_contact}
-    assert flagged == {people[0].full_name, people[1].full_name}
+    assert flagged == {p.full_name, other.full_name}
     assert "email," + p.work_email.value.lower() in cp.export_csv()
     assert cp.import_csv("value\nx@y.com\n")[1]  # a header without kind is refused
 

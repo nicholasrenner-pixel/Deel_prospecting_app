@@ -21,7 +21,17 @@ from typing import Any
 from uuid import UUID
 
 from deel_signal.core.compliance import field_sources, lawful_basis, region_rule
-from deel_signal.core.models import Company, Contact, EnrichmentJob, FieldValue, Signal
+from deel_signal.core.models import (
+    AccountState,
+    AccountStatus,
+    Company,
+    Contact,
+    EnrichmentJob,
+    FieldValue,
+    Handoff,
+    Signal,
+    Touch,
+)
 from deel_signal.core.scoring import country_list, no_office
 from deel_signal.enrichment.phone_normalize import normalize_phone
 
@@ -60,8 +70,8 @@ PROFILES: list[dict[str, Any]] = [
          roles={"SG": 3, "ID": 4, "VN": 3, "PH": 2, "IN": 3, "AU": 1},
          funding=("Series A", "$18M", 55), competitor="Multiplier",
          stack=["Lever", "Multiplier"], remote=True, contractor=True),
-    dict(name="Orchard Loop", industry="E-commerce", hq="NL", emp=290, offices=["NL"],
-         roles={"NL": 4, "DE": 3, "ES": 3, "PT": 2, "GR": 2, "RO": 2},
+    dict(name="Orchard Loop", state="NY", industry="E-commerce", hq="US", emp=290,
+         offices=["US"], roles={"US": 4, "DE": 3, "ES": 3, "PT": 2, "GR": 2, "RO": 2},
          funding=("Series B", "$35M", 90), competitor="Papaya Global",
          stack=["Ashby", "Papaya Global"], remote=True,
          hr=(5, "Posted a Head of People Operations role")),
@@ -75,20 +85,20 @@ PROFILES: list[dict[str, Any]] = [
          stack=["Ashby", "Rippling", "Remote"], remote=True,
          hr=(12, "Posted a Head of Talent role"), contractor=True),
     # --- mixed
-    dict(name="Fernhollow Commerce", industry="E-commerce", hq="GB", emp=1500,
-         offices=["GB", "IE", "DE"], roles={"GB": 10, "DE": 3, "IE": 2, "PL": 4},
+    dict(name="Fernhollow Commerce", state="NY", industry="E-commerce", hq="US", emp=1500,
+         offices=["US", "IE", "DE"], roles={"US": 10, "DE": 3, "IE": 2, "PL": 4},
          stack=["Workday", "Greenhouse"]),
-    dict(name="Saltmarsh Analytics", industry="SaaS", hq="DE", emp=95, offices=["DE"],
-         roles={"DE": 3, "AT": 1}, funding=("Series A", "$12M", 150),
+    dict(name="Saltmarsh Analytics", state="CO", industry="SaaS", hq="US", emp=95,
+         offices=["US"], roles={"US": 3, "DE": 1}, funding=("Series A", "$12M", 150),
          stack=["Personio", "Workable"], remote=True),
     dict(name="Pinecrest Robotics", state="PA", industry="Robotics", hq="US", emp=430,
          offices=["US", "DE", "JP"], roles={"US": 8, "DE": 2, "JP": 2, "KR": 1},
          funding=("Series B", "$55M", 200), competitor="G-P", stack=["Lever", "ADP", "G-P"]),
-    dict(name="Halcyon Learn", industry="Edtech", hq="AU", emp=260, offices=["AU"],
-         roles={"AU": 5, "NZ": 2, "PH": 3, "IN": 2}, stack=["Workable", "Employment Hero"],
+    dict(name="Halcyon Learn", state="UT", industry="Edtech", hq="US", emp=260,
+         offices=["US"], roles={"US": 5, "NZ": 2, "PH": 3, "IN": 2}, stack=["Workable", "Gusto"],
          remote=True, contractor=True),
-    dict(name="Marigold Studio", industry="SaaS", hq="IL", emp=180, offices=["IL"],
-         roles={"IL": 6, "US": 2, "PL": 2}, funding=("Series A", "$20M", 130),
+    dict(name="Marigold Studio", state="NY", industry="SaaS", hq="US", emp=180,
+         offices=["US", "IL"], roles={"IL": 6, "US": 2, "PL": 2}, funding=("Series A", "$20M", 130),
          stack=["Greenhouse", "HiBob"], hr=(40, "Posted a Head of People role")),
     dict(name="Ironbark Security", state="VA", industry="Cybersecurity", hq="US", emp=2600,
          offices=["US", "GB", "IN", "IL"], roles={"US": 30, "GB": 5, "IN": 12, "IL": 4, "PL": 3},
@@ -96,28 +106,28 @@ PROFILES: list[dict[str, Any]] = [
     dict(name="Copperleaf Foods", state="OR",
          industry="E-commerce", hq="US", emp=75, offices=["US"],
          roles={"US": 3, "CA": 1, "MX": 1}, funding=("Seed", "$6M", 60), stack=["Gusto"]),
-    dict(name="Glasswing Bio", industry="Biotech", hq="CH", emp=300, offices=["CH", "DE"],
-         roles={"CH": 5, "DE": 2, "GB": 2, "US": 2}, funding=("Series B", "$90M", 45),
-         stack=["Workday", "Lever"]),
-    dict(name="Driftwood Media", industry="Media", hq="ES", emp=120, offices=["ES"],
-         roles={"ES": 3, "PT": 2, "MX": 2, "AR": 1}, stack=["Workable", "Factorial"],
+    dict(name="Glasswing Bio", state="MA", industry="Biotech", hq="US", emp=300,
+         offices=["US", "CH"], roles={"US": 5, "CH": 2, "GB": 2, "DE": 2},
+         funding=("Series B", "$90M", 45), stack=["Workday", "Lever"]),
+    dict(name="Driftwood Media", state="CA", industry="Media", hq="US", emp=120,
+         offices=["US"], roles={"US": 3, "PT": 2, "MX": 2, "AR": 1}, stack=["Workable", "Gusto"],
          remote=True, contractor=True),
-    dict(name="Wrenfield Climate", industry="Climate tech", hq="DK", emp=38, offices=["DK"],
-         roles={"DK": 2, "DE": 1, "NL": 1}, funding=("Seed", "$4M", 25),
+    dict(name="Wrenfield Climate", state="CO", industry="Climate tech", hq="US", emp=38,
+         offices=["US"], roles={"US": 2, "DE": 1, "NL": 1}, funding=("Seed", "$4M", 25),
          stack=["Workable"], remote=True, contractor=True),
     # --- weak fit: makes the ranking mean something
     dict(name="Stonegate Manufacturing", state="OH", industry="Manufacturing", hq="US", emp=2900,
          offices=["US"], roles={"US": 12}, stack=["ADP", "Workday"]),
-    dict(name="Bramblewood Bakery Co", industry="Food & beverage", hq="GB", emp=30,
-         offices=["GB"], roles={"GB": 2}, stack=["BrightHR"]),
-    dict(name="Redfern Legal", industry="Legal services", hq="AU", emp=45, offices=["AU"],
-         roles={"AU": 1}, stack=["Employment Hero"]),
+    dict(name="Bramblewood Bakery Co", state="VT", industry="Food & beverage", hq="US", emp=30,
+         offices=["US"], roles={"US": 2}, stack=["Gusto"]),
+    dict(name="Redfern Legal", state="IL", industry="Legal services", hq="US", emp=45,
+         offices=["US"], roles={"US": 1}, stack=["Paychex"]),
     dict(name="Larkspur Dental Group", state="TX", industry="Healthcare services", hq="US", emp=900,
          offices=["US"], roles={"US": 20}, stack=["ADP"]),
-    dict(name="Ashgrove Property", industry="Real estate", hq="CA", emp=60, offices=["CA"],
-         roles={"CA": 2}, stack=["Ceridian Dayforce"]),
-    dict(name="Moonrise Hostels", industry="Hospitality", hq="PT", emp=140,
-         offices=["PT", "ES"], roles={"PT": 3, "ES": 2}, stack=["Factorial"]),
+    dict(name="Ashgrove Property", state="AZ", industry="Real estate", hq="US", emp=60,
+         offices=["US"], roles={"US": 2}, stack=["Paychex"]),
+    dict(name="Moonrise Hostels", state="FL", industry="Hospitality", hq="US", emp=140,
+         offices=["US", "MX"], roles={"US": 3, "MX": 2}, stack=["ADP"]),
     dict(name="Thistle & Pine Interiors", state="NC",
          industry="Retail", hq="US", emp=18, offices=["US"],
          roles={"US": 1}, stack=["Gusto"]),
@@ -260,8 +270,8 @@ def build_company(p: dict[str, Any]) -> Company:
 
 def build_contacts(c: Company) -> list[Contact]:
     emp = c.employee_count or 0
-    want = rng.randint(3, 6) if len(c.open_roles_by_country) > 1 else 3  # weak fits get 3
-    picks = rng.sample(ROLES[:10], k=want - 1) + [rng.choice(ROLES)]
+    want = rng.randint(3, 4) if len(c.open_roles_by_country) > 1 else 2  # weak fits get 2
+    picks = rng.sample(ROLES, k=want)
     if emp < 50:  # small companies: the founder is the buyer
         picks[0] = ("Founder/CEO", "Co-founder & CEO", "C-level")
     seen: set[str] = set()
@@ -324,6 +334,145 @@ def build_jobs(c: Company, n_contacts: int) -> list[EnrichmentJob]:
     return jobs
 
 
+# --- Six weeks of the rep's work: every status, calls and emails, notes and AE handoffs -------
+act = random.Random(7)  # its own stream, so the activity never moves the company draws
+
+# Each account's story. Accounts not listed stay New (the five outside the US among them).
+PLAN: dict[str, str] = {
+    "Quillstack": "booked", "Tidewell Health": "booked", "Orchard Loop": "booked",
+    "Pinecrest Robotics": "working", "Glasswing Bio": "working", "Marigold Studio": "working",
+    "Fernhollow Commerce": "working", "Ironbark Security": "contacted",
+    "Copperleaf Foods": "contacted", "Halcyon Learn": "contacted", "Driftwood Media": "contacted",
+    "Saltmarsh Analytics": "contacted", "Redfern Legal": "contacted",
+    "Stonegate Manufacturing": "nurture_lock_in", "Wrenfield Climate": "nurture",
+    "Thistle & Pine Interiors": "dq_small", "Bramblewood Bakery Co": "dq_domestic",
+}
+# What happened with each person, in cadence order: (channel, outcome).
+SCRIPTS: dict[str, list[tuple[str, str]]] = {
+    "book_fast": [("call", "no_answer"), ("email", "sent"), ("call", "meeting_booked")],
+    "book_reply": [("call", "voicemail"), ("email", "replied"), ("call", "meeting_booked")],
+    "book_slow": [("call", "no_answer"), ("email", "sent"), ("call", "gatekeeper"),
+                  ("linkedin", "sent"), ("email", "replied"), ("call", "meeting_booked")],
+    "talked": [("call", "no_answer"), ("email", "sent"), ("call", "conversation")],
+    "replied": [("call", "gatekeeper"), ("email", "replied")],
+    "trying": [("call", "no_answer"), ("email", "sent")],
+    "one": [("call", "voicemail")],
+    "silent": [("call", "no_answer"), ("email", "sent"), ("call", "voicemail"),
+               ("linkedin", "sent"), ("email", "sent")],
+    "bounced": [("call", "gatekeeper"), ("email", "bounced")],
+    "no": [("call", "not_interested")],
+}
+# Per story: one script per contact, best contact first, with how many days ago it started.
+STORIES: dict[str, list[list[tuple[str, int]]]] = {
+    "booked": [[("book_fast", 9), ("silent", 30)], [("book_reply", 16), ("trying", 4)],
+               [("book_slow", 38), ("silent", 36), ("one", 0)]],
+    "working": [[("talked", 7), ("trying", 3)], [("replied", 12), ("silent", 33)],
+                [("talked", 5), ("one", 0)], [("replied", 20), ("bounced", 27)]],
+    "contacted": [[("trying", 6), ("one", 0)], [("one", 1)], [("silent", 41)],
+                  [("trying", 4), ("one", 2)], [("silent", 29), ("trying", 8)], [("one", 0)]],
+    "nurture_lock_in": [[("talked", 24)]], "nurture": [[("talked", 18)]],
+    "dq_small": [[("no", 14)]], "dq_domestic": [[("talked", 22)]],
+}
+STEP_DAY = [0, 2, 4, 7, 11]  # the cadence: days after the first touch
+NOTES = {
+    "no_answer": "", "voicemail": "Left a 20-second voicemail.", "gatekeeper":
+    "Front desk took a message.", "conversation": "Real conversation, see notes.",
+    "meeting_booked": "Booked a discovery call with the AE.", "not_interested":
+    "Not a fit right now.", "sent": "", "replied": "Replied, open to a call.",
+    "bounced": "Email bounced.",
+}
+
+
+def build_activity(companies: list[Company], contacts: list[Contact]) -> tuple[
+        list[AccountState], list[dict[str, Any]], list[Touch]]:
+    """Final account states, the status history that led there, and every touch."""
+    people: dict[UUID, list[Contact]] = {}
+    for p in contacts:
+        people.setdefault(p.company_id, []).append(p)
+    used: dict[str, int] = {}
+    states, history, touches = [], [], []
+    for c in companies:
+        story = PLAN.get(c.name)
+        if story is None:
+            continue
+        i = used[story] = used.get(story, -1) + 1
+        mine: list[Touch] = []
+        for p, (script, start) in zip(people[c.id], STORIES[story][i], strict=False):
+            for step, (channel, outcome) in enumerate(SCRIPTS[script], start=1):
+                day = STEP_DAY[step - 1] if step <= len(STEP_DAY) else STEP_DAY[-1] + step
+                # a couple of hours before the anchor's noon UTC, never in the future
+                at = ago(max(start - day, 0) + 0.02 + act.uniform(0, 0.12))
+                mine.append(Touch(id=UUID(int=act.getrandbits(128), version=4),
+                                  domain=c.domain, contact_id=p.id, channel=channel, step=step,
+                                  outcome=outcome, note=NOTES[outcome], at=at))
+        mine.sort(key=lambda t: t.at)
+        touches += mine
+        # the same moves log_touch and the AE handoff make, in time order
+        status: AccountStatus = "New"
+        changes: list[tuple[datetime, AccountStatus]] = []
+        booked_with: Contact | None = None
+        talked_at: datetime | None = None
+        for t in mine:
+            if status == "New":
+                status = "Contacted"
+                changes.append((t.at, status))
+            if t.outcome in ("conversation", "replied") and status == "Contacted":
+                status = "Working"
+                changes.append((t.at, status))
+            if t.outcome == "conversation":
+                talked_at = t.at
+            if t.outcome == "meeting_booked":
+                booked_with = next(p for p in people[c.id] if p.id == t.contact_id)
+                status = "Meeting booked"
+                changes.append((t.at + timedelta(minutes=10), status))
+        last = mine[-1].at
+        state = AccountState(domain=c.domain, notes=research_notes(c), updated_at=last)
+        if booked_with:
+            state.handoff = handoff(c, booked_with, people[c.id])
+        if story.startswith("nurture"):
+            status = "Nurture"
+            changes.append(((talked_at or last) + timedelta(hours=1), status))
+            if story == "nurture_lock_in":
+                state.red_flags = ["legacy_lock_in"]
+                state.locked_vendor = c.detected_hr_stack[-1]
+                state.contract_renewal_date = (ANCHOR + timedelta(days=240)).date()
+        if story.startswith("dq"):
+            status = "Disqualified"
+            changes.append((last + timedelta(minutes=5), status))
+            state.dq_reason = "too_small" if story == "dq_small" else "no_international_hiring"
+            state.dq_note = ("18 people, all hiring in one office." if story == "dq_small" else
+                             "Hires only in the US for the next year, said on the call.")
+        state.status = status
+        states.append(AccountState.model_validate(state.model_dump()))
+        history += [{"domain": c.domain, "status": s, "at": at.isoformat()} for at, s in changes]
+    return states, history, touches
+
+
+def research_notes(c: Company) -> str:
+    gap = sorted(set(c.open_roles_by_country) - set(c.office_countries) - {c.hq_country})
+    lines = [f"{sum(c.open_roles_by_country.values())} open roles in "
+             f"{len(c.open_roles_by_country)} countries."]
+    if gap:
+        lines.append(f"No entity in {country_list(gap)}: EOR fits there.")
+    if c.competitor_in_use:
+        lines.append(f"Uses {c.competitor_in_use} today: open with the battlecard question.")
+    lines.append(f"HR stack: {', '.join(c.detected_hr_stack)}.")
+    return " ".join(lines)
+
+
+def handoff(c: Company, who: Contact, team: list[Contact]) -> Handoff:
+    gap = sorted(set(c.open_roles_by_country) - set(c.office_countries) - {c.hq_country})
+    return Handoff(
+        pain=f"Wants to hire in {country_list(gap)} without opening entities.",
+        impact="Offers in those countries wait weeks while they work out how to employ people.",
+        current_process=f"{c.competitor_in_use} for some hires, contractors for the rest."
+        if c.competitor_in_use else "Contractor agreements and manual international payments.",
+        timeline="First hires in the new countries next quarter.",
+        decision_process=f"{who.full_name} ({who.title}) owns it; finance signs the contract.",
+        stakeholders=", ".join(f"{p.full_name} ({p.title})" for p in team if p is not who),
+        next_step=(ANCHOR + timedelta(days=6)).date())
+
+
 def main() -> None:
     companies, contacts, jobs = [], [], []
     for p in PROFILES:
@@ -334,12 +483,13 @@ def main() -> None:
         jobs.extend(build_jobs(c, len(people)))
     # A few contacts sit just inside the 90-day retention window, so the Compliance page has
     # something "expiring soon" to show. Set after generation so the random draws don't move.
-    for i, p in enumerate(contacts[7::20]):
+    for i, p in enumerate(contacts[7::15]):
         when = ago(78 + i)
         p.collected_at = when
         for f in (p.work_email, p.business_phone, p.linkedin_url):
             if f:
                 f.retrieved_at = when
+    states, history, touches = build_activity(companies, contacts)
     doc = {
         "anchor": ANCHOR.isoformat(),
         "companies": [c.model_dump(mode="json", exclude={"countries_with_open_roles",
@@ -347,9 +497,13 @@ def main() -> None:
                       for c in companies],
         "contacts": [p.model_dump(mode="json") for p in contacts],
         "jobs": [j.model_dump(mode="json") for j in jobs],
+        "states": [s.model_dump(mode="json") for s in states],
+        "history": history,
+        "touches": [t.model_dump(mode="json") for t in touches],
     }
     OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"wrote {OUT}: {len(companies)} companies, {len(contacts)} contacts, {len(jobs)} jobs")
+    print(f"wrote {OUT}: {len(companies)} companies, {len(contacts)} contacts, {len(jobs)} jobs, "
+          f"{len(states)} worked accounts, {len(touches)} touches")
 
 
 if __name__ == "__main__":

@@ -3,9 +3,11 @@
 import pandas as pd
 import streamlit as st
 
+from deel_signal import seed
 from deel_signal.ai import llm as ai_llm
 from deel_signal.core import db
 from deel_signal.core.config import get_settings, read_yaml, save_demo_mode
+from deel_signal.core.dedupe import is_demo_domain
 from deel_signal.core.scoring import country_name
 from deel_signal.providers.registry import (
     ADAPTERS,
@@ -44,6 +46,18 @@ def _toggle_demo() -> None:
     db.audit("demo_mode", "settings", f"Demo mode turned {'on' if on else 'off'}")
 
 
+def _restore_samples() -> None:
+    n = seed.restore_samples()
+    st.toast(f"Restored {n} sample accounts." if n else "Every sample account is already here.",
+             icon=":material/restore:")
+
+
+def _delete_samples() -> None:
+    n = seed.delete_samples()
+    st.toast(f"Deleted {n} sample accounts. Real accounts weren't touched.",
+             icon=":material/delete:")
+
+
 st.title("Data providers")
 with st.container(border=True):
     st.toggle("Demo mode", value=settings.demo_mode, key="demo_toggle", on_change=_toggle_demo,
@@ -54,6 +68,20 @@ with st.container(border=True):
     else:
         st.caption("Off: only providers with a key are used. Fictional `.example` domains get "
                    "no contacts, and ICP search needs an Apollo key.")
+    samples = sum(is_demo_domain(c.domain) for c in db.list_companies())
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.button("Restore sample data", icon=":material/restore:", on_click=_restore_samples,
+                  key="restore_samples",
+                  help="Adds back the fictional accounts that are missing, with their people, "
+                  "touches and tasks. Real accounts are never touched.")
+        with st.popover("Delete sample data", icon=":material/delete:",
+                        disabled=not samples):
+            st.markdown(f"Delete the **{samples}** fictional accounts (reserved `.example` and "
+                        "`.test` domains) and everything about them: people, touches, tasks, "
+                        "notes. Real accounts stay as they are.")
+            st.button("Delete them", type="primary", icon=":material/delete_forever:",
+                      key="delete_samples", on_click=_delete_samples)
+        st.caption(f"{samples} fictional accounts loaded.")
     if settings.market:
         st.caption(f"Market: companies headquartered in {country_name(settings.market)} only. "
                    "Others are skipped before any contact lookup is paid for. Set "

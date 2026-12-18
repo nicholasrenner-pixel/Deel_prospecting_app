@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, event
 from sqlmodel import Session, SQLModel, col, create_engine, delete, func, or_, select
 
 from deel_signal.core.config import get_settings
@@ -44,6 +44,15 @@ def _engine_for(path: Path) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
     # Streamlit serves each session on its own thread, so one connection pool spans threads.
     engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+
+    @event.listens_for(engine, "connect")
+    def _pragmas(conn: Any, _record: Any) -> None:
+        # WAL: readers never block the writer, and a commit doesn't wait on a disk sync. A
+        # crash can lose the last commit but never corrupts the file. Copy the database with
+        # `sqlite3 var/deel_signal.db ".backup copy.db"`, not by copying the file.
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+
     SQLModel.metadata.create_all(engine)
     return engine
 
@@ -208,6 +217,29 @@ def count_cache_containing(texts: list[str]) -> int:
         return 0
     with session() as s:
         return s.exec(select(func.count()).select_from(HttpCacheRow).where(_mentions(texts))).one()
+
+
+def delete_domains(domains: set[str]) -> int:
+    """Every row about these accounts, in every table: the account, its people, jobs, status,
+    history, touches, tasks, snapshots, saved sequences and AI output. Returns accounts removed."""
+    if not domains:
+        return 0
+    with session() as s:
+        ids = list(s.exec(select(CompanyRow.id).where(col(CompanyRow.domain).in_(domains))))
+        people = list(s.exec(select(ContactRow.id).where(col(ContactRow.company_id).in_(ids))))
+        tables: list[tuple[type[SQLModel], Any, Any]] = [
+            (ContactRow, ContactRow.company_id, ids), (JobRow, JobRow.company_id, ids),
+            (AccountRow, AccountRow.domain, domains),
+            (StatusChangeRow, StatusChangeRow.domain, domains),
+            (TouchRow, TouchRow.domain, domains), (TaskRow, TaskRow.domain, domains),
+            (JobSnapshot, JobSnapshot.domain, domains),
+            (SequenceRow, SequenceRow.contact_id, people),
+            (AiOutputRow, AiOutputRow.subject, [*domains, *people]),
+            (CompanyRow, CompanyRow.domain, domains),
+        ]
+        for table, column, values in tables:
+            s.exec(delete(table).where(col(column).in_(values)))
+        return len(ids)
 
 
 def delete_cache_containing(texts: list[str]) -> int:

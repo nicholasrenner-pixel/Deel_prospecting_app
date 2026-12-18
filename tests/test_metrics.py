@@ -5,9 +5,9 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from deel_signal.core import db, metrics, workflow
+from deel_signal.core import db, metrics
 from deel_signal.core.metrics import Group
-from deel_signal.core.models import Company, Contact, Signal, Touch
+from deel_signal.core.models import Company, Contact, Signal, Touch, utcnow
 
 APP = str(Path(__file__).parents[1] / "deel_signal" / "app" / "streamlit_app.py")
 TODAY = date(2026, 12, 17)  # a Thursday
@@ -72,21 +72,24 @@ def test_step_groups_follow_the_cadence() -> None:
         ("Step 1, call", 1, 0), ("Step 2, email", 2, 1), ("Step 6+", 1, 0)]
 
 
-def test_analytics_page_renders_charts_and_goals(seeded_db: Path) -> None:
+def test_analytics_page_renders_goals_charts_and_sentences(seeded_db: Path) -> None:
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.switch_page("app_pages/analytics.py")
+    at.run()
+    assert not at.exception
+    a = metrics.activity(db.list_touches(), utcnow().date())
+    assert [m.value for m in at.metric][:3] == [
+        f"{a.dials_today} of 60", f"{a.conversations_today} of 8", f"{a.meetings_week} of 3"]
+    assert len(at.get("plotly_chart")) == 4
+    captions = " ".join(x.value for x in at.caption)
+    assert "the best of" in captions  # six weeks of seed touches give groups of 5 or more
+    at.segmented_control(key="analytics_metric").set_value("reply").run()
+    assert not at.exception
+
+
+def test_analytics_page_without_touches(tmp_db: Path) -> None:
     at = AppTest.from_file(APP, default_timeout=60)
     at.switch_page("app_pages/analytics.py")
     at.run()
     assert not at.exception
     assert any("Log calls in Call mode" in i.value for i in at.info)
-    p: Contact = db.list_contacts()[0]
-    c = db.get_company(p.company_id)
-    assert c is not None
-    workflow.log_touch(c.domain, p.id, "call", "meeting_booked")
-    at.run()
-    assert not at.exception
-    assert [m.value for m in at.metric][:3] == ["1 of 60", "1 of 8", "1 of 3"]
-    assert len(at.get("plotly_chart")) == 4
-    captions = " ".join(x.value for x in at.caption)
-    assert "No group has 5 worked accounts yet" in captions
-    at.segmented_control(key="analytics_metric").set_value("reply").run()
-    assert not at.exception

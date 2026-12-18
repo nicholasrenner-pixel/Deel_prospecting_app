@@ -86,8 +86,8 @@ def test_account_state_rules() -> None:
         state(status="Working", dq_reason="no_budget")
 
 
-def test_lock_in_moves_to_nurture_with_a_renewal_follow_up(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_lock_in_moves_to_nurture_with_a_renewal_follow_up(new_account: Company) -> None:
+    c = new_account
     renewal = datetime.now(UTC).date() + timedelta(days=300)
     out = workflow.set_red_flags(c.domain, ["legacy_lock_in"], renewal, " ADP ")
     assert out and out.temperature == "NURTURE" and out.red_flags == ["legacy_lock_in"]
@@ -106,15 +106,15 @@ def test_lock_in_moves_to_nurture_with_a_renewal_follow_up(seeded_db: Path) -> N
         [("New", "Nurture")]
 
 
-def test_lock_in_without_a_date_is_refused_and_nothing_changes(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_lock_in_without_a_date_is_refused_and_nothing_changes(new_account: Company) -> None:
+    c = new_account
     with pytest.raises(ValidationError):
         workflow.set_red_flags(c.domain, ["legacy_lock_in"])
     assert db.get_state(c.domain).red_flags == []
 
 
-def test_disqualify_and_requalify(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_disqualify_and_requalify(new_account: Company) -> None:
+    c = new_account
     out = workflow.disqualify(c.domain, "existing_customer")
     assert out and out.temperature == "DISQUALIFIED"
     with pytest.raises(ValueError, match="reason code"):

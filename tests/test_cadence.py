@@ -1,7 +1,6 @@
 """Cadence scheduling past weekends and holidays, call windows, touches, the handoff gate, DSR."""
 
 from datetime import UTC, date, datetime
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -63,8 +62,8 @@ def test_time_zones() -> None:
     assert all(ZoneInfo(tz) for tz in cadence.US_STATE_TZ.values())
 
 
-def test_logging_touches_runs_the_cadence(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_logging_touches_runs_the_cadence(new_account: Company) -> None:
+    c = new_account
     person = db.list_contacts(c.id)[0]
     start = datetime(2027, 3, 1, 15, tzinfo=UTC)  # a Monday
     workflow.log_touch(c.domain, person.id, "call", "no_answer", at=start)
@@ -85,8 +84,8 @@ def test_logging_touches_runs_the_cadence(seeded_db: Path) -> None:
                                                               "meeting_booked"]
 
 
-def test_meeting_booked_needs_a_complete_handoff(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_meeting_booked_needs_a_complete_handoff(new_account: Company) -> None:
+    c = new_account
     with pytest.raises(ValueError, match="Missing: pain, impact, current vendor or process"):
         workflow.set_status(c.domain, "Meeting booked")
     partial = Handoff(pain="Waiting months for entities", impact="Two hires slipped a quarter")
@@ -103,8 +102,8 @@ def test_meeting_booked_needs_a_complete_handoff(seeded_db: Path) -> None:
     assert not any("Waiting months" in d for d in audit)  # the audit never holds the text
 
 
-def test_erasing_a_person_keeps_counts_but_not_the_person(seeded_db: Path) -> None:
-    c = db.list_companies()[0]
+def test_erasing_a_person_keeps_counts_but_not_the_person(new_account: Company) -> None:
+    c = new_account
     person = db.list_contacts(c.id)[0]
     workflow.log_touch(c.domain, person.id, "call", "conversation", "Said Ana handles payroll")
     compliance.erase_contact(person.id)

@@ -208,8 +208,10 @@ def test_account_page_shows_template_brief_and_tracks(seeded_db: Path) -> None:
     text = " ".join(m.value for m in at.markdown)
     assert "(https://lumorapay.example/" in text  # claims link to their evidence
     assert any("Template brief" in c.value for c in at.caption)
+    c = lumora()
+    personas = talk_tracks.personas_for(db.list_contacts(c.id))
     labels = [t.label for t in at.tabs]
-    assert labels[labels.index("CHRO/VP People"):][:2] == ["CHRO/VP People", "People Ops"]
+    assert labels[labels.index(personas[0]):][:len(personas)] == personas
     assert not [b for b in at.button if b.label == "Write with Claude"]  # no key, no button
 
 

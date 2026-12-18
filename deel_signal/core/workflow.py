@@ -35,7 +35,9 @@ def _update(state: AccountState, **changes: Any) -> AccountState:
 
 def _commit(state: AccountState, detail: str) -> Company | None:
     db.save_state(state)
-    _sync_renewal_task(state)
+    sync_renewal_task(state)
+    if state.status not in cadence.WORKABLE:
+        close_cadence(state.domain)
     db.audit("account_update", "rep", f"{state.domain}: {detail}")
     company = db.get_company_by_domain(state.domain)
     if company is None:
@@ -45,12 +47,20 @@ def _commit(state: AccountState, detail: str) -> Company | None:
     return company
 
 
+def close_cadence(domain: str, at: datetime | None = None) -> int:
+    """Booked, nurture or disqualified: nobody at the account has a next step any more."""
+    steps = [t for t in db.list_tasks(domain) if t.kind == "cadence_step"]
+    for t in steps:
+        db.save_task(t.model_copy(update={"done_at": at or utcnow()}))
+    return len(steps)
+
+
 def renewal_due(renewal: date, today: date) -> date:
     """120 days before renewal, or today if that's already past."""
     return max(today, renewal - timedelta(days=RENEWAL_LEAD_DAYS))
 
 
-def _sync_renewal_task(state: AccountState) -> None:
+def sync_renewal_task(state: AccountState) -> None:
     """One open renewal follow-up per locked-in account, due 120 days before renewal."""
     open_tasks = [t for t in db.list_tasks(state.domain) if t.kind == "renewal_follow_up"]
     renewal = state.contract_renewal_date
@@ -126,7 +136,7 @@ def log_touch(domain: str, contact_id: UUID | None, channel: TouchChannel, outco
                   outcome=outcome, note=note.strip(), at=at)
     db.save_touch(touch)
     if contact_id:
-        _advance_cadence(domain, contact_id, touch, first=not previous)
+        advance_cadence(domain, contact_id, touch, first=not previous)
     state = db.get_state(domain)
     status: AccountStatus = state.status
     if status == "New":
@@ -138,7 +148,7 @@ def log_touch(domain: str, contact_id: UUID | None, channel: TouchChannel, outco
     return touch
 
 
-def _advance_cadence(domain: str, contact_id: UUID, touch: Touch, first: bool) -> None:
+def advance_cadence(domain: str, contact_id: UUID, touch: Touch, first: bool) -> None:
     open_steps = [t for t in db.list_tasks(domain) if t.kind == "cadence_step"
                   and t.contact_id == contact_id]
     if first:

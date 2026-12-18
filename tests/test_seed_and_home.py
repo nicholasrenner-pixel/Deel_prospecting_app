@@ -39,8 +39,9 @@ def test_home_renders_demo_data(seeded_db: Path) -> None:
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Accounts found"] == "25"
     assert len(at.dataframe[0].value) == 10
-    # US map: the 8 fictional US companies, each with a state; the 17 others aren't mapped
-    assert any("8 accounts across 8 states" in c.value and "17 more" in c.value
+    # US map: the 20 fictional US companies, each with a state; the 5 others aren't mapped
+    us = {c.hq_state for c in db.list_companies() if c.hq_country == "US"}
+    assert any(f"20 accounts across {len(us)} states" in c.value and "5 more" in c.value
                for c in at.caption)
 
 
@@ -49,8 +50,9 @@ def test_home_market_map_is_us_only(seeded_db: Path, monkeypatch: pytest.MonkeyP
     get_settings.cache_clear()
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
-    assert any(c.value.startswith("8 accounts across 8 states.") and "more" not in c.value
-               for c in at.caption)
+    us = {c.hq_state for c in db.list_companies() if c.hq_country == "US"}
+    assert any(c.value.startswith(f"20 accounts across {len(us)} states.")
+               and "more" not in c.value for c in at.caption)
 
 
 def test_home_empty_state(tmp_db: Path) -> None:
