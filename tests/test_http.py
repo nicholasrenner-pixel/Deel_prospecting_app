@@ -107,3 +107,19 @@ async def test_hunter_opt_out_goes_on_the_suppression_list(http: Http) -> None:
     sup = Suppression.load()
     assert sup.reason("Jo Opt", "acme.example") and sup.reason("X", "acme.example",
                                                              "jo.opt@acme.example")
+
+
+def test_retry_after_header_is_honored_and_capped() -> None:
+    from deel_signal.core.http import retry_after
+
+    assert retry_after("2") == 2 and retry_after("600") == 30 and retry_after("-1") == 0
+    assert retry_after(None) is None and retry_after("Wed, 21 Oct 2026 07:28:00 GMT") is None
+
+
+async def test_429_with_retry_after_is_retried(http: Http) -> None:
+    with respx.mock:
+        route = respx.get("https://api.example/x")
+        route.side_effect = [httpx.Response(429, headers={"Retry-After": "1"}),
+                             httpx.Response(200, text="ok")]
+        r = await http.get("https://api.example/x", source="test")
+    assert r.status == 200 and route.call_count == 2

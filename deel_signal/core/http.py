@@ -3,7 +3,8 @@
 It enforces the rules in code rather than in comments:
 - never sends a request to LinkedIn (checked before sending and on every redirect hop);
 - one request per `seconds_per_request` per registrable domain (raised by robots.txt Crawl-delay);
-- retries 429/5xx and network errors with exponential backoff and jitter;
+- retries 429/5xx and network errors, waiting what Retry-After asks (up to 30 s), else
+  exponential backoff with jitter;
 - caps response size, caches responses in SQLite, and writes every real fetch to the audit log.
 """
 
@@ -22,6 +23,7 @@ import structlog
 from aiolimiter import AsyncLimiter
 from tenacity import (
     AsyncRetrying,
+    RetryCallState,
     retry_if_exception_type,
     stop_after_attempt,
     wait_exponential_jitter,
@@ -40,9 +42,21 @@ class ForbiddenHostError(RuntimeError):
 
 
 class _RetryableStatus(Exception):
-    def __init__(self, response: Response) -> None:
+    def __init__(self, response: Response, retry_after: float | None = None) -> None:
         super().__init__(f"HTTP {response.status}")
         self.response = response
+        self.retry_after = retry_after
+
+
+MAX_RETRY_AFTER = 30.0  # seconds; a longer ask fails the call instead of hanging the page
+
+
+def retry_after(value: str | None) -> float | None:
+    """Seconds from a Retry-After header (delta-seconds form), capped. Dates aren't parsed."""
+    try:
+        return min(max(float(value), 0.0), MAX_RETRY_AFTER) if value else None
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True)
@@ -111,6 +125,8 @@ class Http:
         self._max_bytes = max_bytes
         self._attempts = attempts
         self._retry_wait = retry_wait
+        self._backoff = wait_exponential_jitter(multiplier=retry_wait, max=10 * retry_wait,
+                                                jitter=retry_wait)
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -167,8 +183,7 @@ class Http:
             async for attempt in AsyncRetrying(
                 retry=retry_if_exception_type((_RetryableStatus, httpx.TransportError)),
                 stop=stop_after_attempt(self._attempts),
-                wait=wait_exponential_jitter(multiplier=self._retry_wait,
-                                             max=10 * self._retry_wait, jitter=self._retry_wait),
+                wait=self._wait,
                 reraise=True,
             ):
                 with attempt:
@@ -184,6 +199,13 @@ class Http:
         if ttl and method == "GET" and resp.status < 500 and resp.status != 429:
             _cache_put(key, resp)
         return resp
+
+    def _wait(self, state: RetryCallState) -> float:
+        """The server's Retry-After when it sent one, else exponential backoff with jitter."""
+        err = state.outcome.exception() if state.outcome else None
+        if isinstance(err, _RetryableStatus) and err.retry_after is not None:
+            return err.retry_after * (self._retry_wait > 0)  # tests run with no wait
+        return self._backoff(state)
 
     async def _fetch(self, method: str, url: str, headers: dict[str, str] | None,
                      payload: dict[str, Any] | None) -> Response:
@@ -202,7 +224,7 @@ class Http:
                 content_type=r.headers.get("content-type", ""),
             )
         if resp.status == 429 or resp.status >= 500:
-            raise _RetryableStatus(resp)
+            raise _RetryableStatus(resp, retry_after(r.headers.get("retry-after")))
         return resp
 
 
