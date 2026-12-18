@@ -2,6 +2,40 @@
 
 Calls I made without asking are marked **Call:**. Tell me if you'd decide differently.
 
+## v2, Phase 3: SDR features (2026-12-17)
+
+- **Battlecards** for Remote, Oyster, Papaya Global, G-P, Multiplier, Rippling, Wise/PayPal,
+  Gusto and "we built our own entity", in `config/battlecards.yaml`. Every competitor claim is
+  a quote with its source URL and the date I checked it. Papaya Global and Multiplier blocked
+  automated reads, so their claims are marked TODO instead of guessed. Account detail shows the
+  card for the competitor detected.
+- **Call mode.** One person at a time, best call window first (their local time and window
+  shown), then score. Keys 1-5 and N log the outcome and move on, J/K step, H lists the keys.
+  Checked in a real browser: typing in the note box never fires a key.
+- **Cadence that schedules itself.** Logging the first touch on a person creates steps 2-5
+  (days 3, 5, 8, 12, in `config/sdr.yaml`), moved past weekends and the person's public
+  holidays. Each later touch ticks off the next step; a meeting, a reply or a no ends it.
+  Booked, nurture and disqualified accounts close their open steps.
+- **Follow-ups due today** on Pipeline, overdue in red.
+- **AE handoff gate.** "Meeting booked" needs pain, impact, current process, timeline,
+  decision process and a next-step date. The form shows how complete it is. Research notes and
+  a touch log sit beside it on Account detail.
+- **Analytics page.** Dials and conversations today and meetings this week against goals,
+  connect rate, meetings per 100 dials, touches to a meeting; meeting and reply rate by
+  signal, persona, product route and cadence step. Every chart shows n, greys out groups
+  under 5, never compares them, and has one sentence built from its numbers.
+- **Seed.** 20 US accounts and 5 elsewhere, every status and temperature, 2-4 people each,
+  six weeks of backdated touches, status history, notes and handoffs.
+- **Sample-data buttons** on Data providers: restore or delete only the fictional accounts.
+  Your real accounts are never touched.
+- SQLite runs in WAL mode. Back the database up with `sqlite3 var/deel_signal.db ".backup
+  copy.db"`, not a file copy.
+- **Call:** I skipped the importers (Prospecting Engine database and a generic CSV). Account
+  discovery already takes a pasted list of domains, and the deadline is tomorrow. Say so if
+  you want them.
+- **Call:** a "Nurture" status alone doesn't change the temperature; only a lock-in red flag
+  makes an account NURTURE, as Phase 1 decided.
+
 ## v2, Phase 2: visual overhaul (2026-12-17)
 
 - **Design system.** All tokens are in `deel_signal/app/design.py`. Light and dark themes have
