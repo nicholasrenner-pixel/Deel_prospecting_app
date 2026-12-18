@@ -51,6 +51,13 @@ class Apollo:
         data = r.json() if r.status == 200 else {}
         return data if isinstance(data, dict) else {}
 
+    async def check_key(self) -> tuple[bool, str]:
+        """Free: Apollo's auth health check. (True, '') when the key works."""
+        r = await self._http.get(f"{BASE}/auth/health", source=self.name,
+                                 headers={"x-api-key": self._key})
+        ok = r.status == 200 and isinstance(r.json(), dict) and bool(r.json().get("is_logged_in"))
+        return ok, "" if ok else f"Apollo answered HTTP {r.status}."
+
     async def search_people(self, domain: str, titles: list[str], seniorities: list[Seniority],
                             limit: int) -> list[RawContact]:
         params = [("q_organization_domains_list[]", domain), ("include_similar_titles", "true"),

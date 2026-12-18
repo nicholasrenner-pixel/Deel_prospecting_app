@@ -1,5 +1,7 @@
 """Data providers: which licensed sources are on, the waterfall order, and what data costs."""
 
+import asyncio
+
 import pandas as pd
 import streamlit as st
 
@@ -8,7 +10,9 @@ from deel_signal.ai import llm as ai_llm
 from deel_signal.core import db
 from deel_signal.core.config import get_settings, read_yaml, save_demo_mode
 from deel_signal.core.dedupe import is_demo_domain
+from deel_signal.core.http import Http
 from deel_signal.core.scoring import country_name
+from deel_signal.providers.apollo import Apollo
 from deel_signal.providers.registry import (
     ADAPTERS,
     ProvidersConfig,
@@ -46,6 +50,15 @@ def _toggle_demo() -> None:
     db.audit("demo_mode", "settings", f"Demo mode turned {'on' if on else 'off'}")
 
 
+async def _check_apollo() -> tuple[bool, str]:
+    http = Http(settings.user_agent, 0)
+    try:
+        key = settings.apollo_api_key
+        return await Apollo(key.get_secret_value() if key else "", http).check_key()
+    finally:
+        await http.aclose()
+
+
 def _restore_samples() -> None:
     n = seed.restore_samples()
     st.toast(f"Restored {n} sample accounts." if n else "Every sample account is already here.",
@@ -59,6 +72,21 @@ def _delete_samples() -> None:
 
 
 st.title("Data providers")
+if settings.apollo_api_key:
+    with st.container(border=True, horizontal=True, vertical_alignment="center"):
+        st.markdown(":material/key: Apollo key set in `.env`.")
+        if st.button("Test Apollo key", icon=":material/network_check:", key="check_apollo",
+                     help="Apollo's free auth check. Spends no credits."):
+            with st.spinner("Asking Apollo"):
+                try:
+                    ok, why = asyncio.run(_check_apollo())
+                except Exception as e:  # network down, DNS, TLS: say so, don't crash the page
+                    ok, why = False, f"Couldn't reach Apollo ({type(e).__name__})."
+            if ok:
+                st.success("Apollo accepted the key.", icon=":material/check_circle:")
+            else:
+                st.error(f"Apollo refused the key. {why} Check `APOLLO_API_KEY` in `.env`.",
+                         icon=":material/error:")
 with st.container(border=True):
     st.toggle("Demo mode", value=settings.demo_mode, key="demo_toggle", on_change=_toggle_demo,
               help="Saved in var/app.yaml, overriding DEMO_MODE in .env.")

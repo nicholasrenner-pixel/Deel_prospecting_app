@@ -2,6 +2,19 @@
 
 Calls I made without asking are marked **Call:**. Tell me if you'd decide differently.
 
+## v2, Phase 5: providers and compliance (2026-12-18)
+
+- **Apollo key test** on Data providers: Apollo's free auth check, no credits spent. Put the key
+  in `.env` as `APOLLO_API_KEY`; it never goes in the repo.
+- **Audit log fix (B1).** Fetches are logged by host and path only. Provider queries carry
+  names and emails, and those no longer reach the log.
+- **Hunter opt-outs.** When Hunter answers HTTP 451 (the person asked it to stop processing
+  their data), the person or email goes on our suppression list, so no export includes them.
+- Already in place from v1: the Apollo, Hunter and PDL adapters, the waterfall with cost per
+  job, retries that respect Retry-After, the response cache, and the no-LinkedIn guard.
+- **Call:** keys stay in `.env` (gitignored) instead of a Fernet-encrypted store. Encrypting
+  them with a key kept beside them on the same disk adds steps without adding protection.
+
 ## v2, Phase 4: exports (2026-12-18)
 
 - **Exports page.** The account list as CSV (score, temperature, status, lead product, why now)

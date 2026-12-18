@@ -177,8 +177,10 @@ class Http:
             resp = e.response
 
         request_id = structlog.contextvars.get_contextvars().get("request_id")
-        db.audit("fetch", source, f"{resp.status} {method + ' ' if method != 'GET' else ''}{key}",
-                 request_id=request_id)
+        # host and path only: provider queries carry names and emails, which stay out of the log
+        where = str(full.copy_with(query=None, fragment=None))
+        db.audit("fetch", source, f"{resp.status} {method + ' ' if method != 'GET' else ''}"
+                 f"{where}", request_id=request_id)
         if ttl and method == "GET" and resp.status < 500 and resp.status != 429:
             _cache_put(key, resp)
         return resp

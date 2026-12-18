@@ -5,6 +5,8 @@ import structlog
 
 from deel_signal.core import db
 from deel_signal.core.http import ForbiddenHostError, Http
+from deel_signal.providers.apollo import BASE, Apollo
+from deel_signal.providers.base import RawContact
 
 
 @respx.mock
@@ -68,3 +70,40 @@ async def test_caps_body_size(tmp_db: object) -> None:
     finally:
         await client.aclose()
     assert len(r.text) == 10_000
+
+
+async def test_audit_never_holds_query_strings(http: Http) -> None:
+    """Provider queries carry names and emails; the audit log keeps only host and path."""
+    with respx.mock:
+        respx.get("https://api.example/people").mock(return_value=httpx.Response(200, json={}))
+        await http.get("https://api.example/people", source="test",
+                       params={"email": "jane.doe@acme.example", "name": "Jane Doe"})
+    [entry] = [a for a in db.list_audit() if a.action == "fetch"]
+    assert entry.detail == "200 https://api.example/people"
+
+
+async def test_apollo_check_key(http: Http) -> None:
+    with respx.mock:
+        route = respx.get(f"{BASE}/auth/health")
+        route.mock(return_value=httpx.Response(200, json={"is_logged_in": True}))
+        assert await Apollo("k", http).check_key() == (True, "")
+        route.mock(return_value=httpx.Response(401, json={}))
+        ok, why = await Apollo("k", http).check_key()
+        assert not ok and "401" in why
+
+
+async def test_hunter_opt_out_goes_on_the_suppression_list(http: Http) -> None:
+    from deel_signal.core.compliance import Suppression
+    from deel_signal.providers.hunter import BASE as HUNTER
+    from deel_signal.providers.hunter import Hunter
+
+    with respx.mock:
+        respx.get(f"{HUNTER}/email-finder").mock(return_value=httpx.Response(451, json={}))
+        respx.get(f"{HUNTER}/email-verifier").mock(return_value=httpx.Response(451, json={}))
+        hunter = Hunter("k", http)
+        raw = await hunter.enrich_person(RawContact(full_name="Jo Opt", domain="acme.example"))
+        assert raw.work_email is None
+        assert await hunter.verify_email("jo.opt@acme.example") is None
+    sup = Suppression.load()
+    assert sup.reason("Jo Opt", "acme.example") and sup.reason("X", "acme.example",
+                                                             "jo.opt@acme.example")

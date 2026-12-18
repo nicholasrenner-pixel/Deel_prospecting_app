@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from deel_signal.core.compliance import add_suppression
 from deel_signal.core.http import Http
 from deel_signal.core.models import Persona, Seniority, VerifyStatus
 from deel_signal.enrichment.personas import classify_persona
@@ -42,6 +43,9 @@ class Hunter:
     async def _get(self, path: str, params: dict[str, str]) -> tuple[int, dict[str, Any]]:
         r = await self._http.get(f"{BASE}/{path}", source=self.name, params=params,
                                  headers={"X-API-KEY": self._key})
+        if r.status == 451:  # the person asked Hunter to stop processing their data
+            _opted_out(params)
+            return 451, {}
         raise_for_status(r, self.label)
         data = r.json().get("data") if r.status in (200, 202) else None
         return r.status, data if isinstance(data, dict) else {}
@@ -76,6 +80,15 @@ class Hunter:
             return None
         self.spent += COST_PER_CALL
         return STATUS.get(str(d.get("status")))
+
+
+def _opted_out(params: dict[str, str]) -> None:
+    """Honor a Hunter opt-out everywhere: the person goes on our suppression list."""
+    reason = "Opted out at Hunter (HTTP 451)"
+    if email := params.get("email"):
+        add_suppression("email", email, reason)
+    elif (name := params.get("full_name")) and (domain := params.get("domain")):
+        add_suppression("person", f"{name} @ {domain}", reason)
 
 
 def parse_email(e: dict[str, Any], domain: str) -> RawContact | None:
