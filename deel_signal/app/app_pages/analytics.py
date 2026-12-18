@@ -67,7 +67,8 @@ def chart(title: str, groups: list[Group], unit: str) -> None:
             color_discrete_map={"5 or more": COLORS["light"]["accent"],
                                 "Fewer than 5": HEAT["DISQUALIFIED"][0]})
         fig.update_layout(margin={"l": 0, "r": 0, "t": 10, "b": 0}, height=60 + 30 * len(rows),
-                          xaxis={"title": None, "range": [0, 105], "ticksuffix": "%"},
+                          xaxis={"title": None, "range": [0, 125], "ticksuffix": "%",
+                                 "tickvals": [0, 25, 50, 75, 100]},
                           yaxis_title=None, legend_title=None, showlegend=False)
         fig.update_traces(textposition="outside", cliponaxis=False)
         text = metrics.sentence(groups, metric, unit)

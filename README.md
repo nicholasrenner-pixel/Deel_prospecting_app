@@ -76,6 +76,7 @@ or about page: name and title, with the page as the source. Email and phone stay
 |---|---|
 | ![Account detail](docs/screenshots/account.png) | ![Contacts](docs/screenshots/contacts.png) |
 | ![Sequences](docs/screenshots/sequences.png) | ![Compliance](docs/screenshots/compliance.png) |
+| ![Call mode](docs/screenshots/call_mode.png) | ![Analytics](docs/screenshots/analytics.png) |
 
 ## Architecture
 
@@ -109,7 +110,7 @@ flowchart LR
 | `deel_signal/providers` | Apollo, Hunter, PDL adapters and the mock provider |
 | `deel_signal/enrichment` | Waterfall, persona matching, email and phone checks |
 | `deel_signal/ai` | Briefs, talk tracks, sequences, look-alikes; versioned Jinja prompts in `ai/prompts` |
-| `deel_signal/exports` | CSV export and the HubSpot / Salesforce field mappings |
+| `deel_signal/exports` | CSV exports (BOM, formula guard), the HubSpot / Salesforce field mappings, the PDF brief |
 | `deel_signal/app` | The Streamlit pages |
 | `config/` | Scoring weights and provider waterfall defaults (the app saves your changes to `var/`) |
 
@@ -179,6 +180,8 @@ uv run python scripts/screenshots.py http://127.0.0.1:8501 docs/screenshots
 
 The Apollo, Hunter and PDL adapters are built from their public API docs and tested against
 mocks of those documented responses; they have not been run against the live APIs.
+
+Walking someone through it in 10 minutes: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Module map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Deploying (a public demo link on Streamlit Community Cloud, or Docker): [docs/DEPLOY.md](docs/DEPLOY.md).
 Design rules: [docs/DESIGN.md](docs/DESIGN.md). What changed in v2: [docs/CHANGELOG.md](docs/CHANGELOG.md).

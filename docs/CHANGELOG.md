@@ -2,6 +2,17 @@
 
 Calls I made without asking are marked **Call:**. Tell me if you'd decide differently.
 
+## v2, Phase 7: polish and proof (2026-12-18)
+
+- **README screenshots** retaken from a clean demo database, with Call mode and Analytics added.
+- **`docs/DEMO_SCRIPT.md`**: a 10-minute walkthrough for the interview, in the order to click.
+- **`docs/ARCHITECTURE.md`**: the module map, the rules enforced in code, state and config.
+- **`docs/ROADMAP.md`**: what comes next, from the deferred items above.
+- Analytics bars no longer clip their labels at 100%; one demo cadence no longer sits weeks
+  overdue on Pipeline.
+- **Call:** no Playwright suite or GIFs before the deadline. Every page already has an AppTest,
+  and the call-mode keys were checked in a real browser.
+
 ## v2, Phase 6: deployment (2026-12-18)
 
 - **Streamlit Community Cloud**, step by step in `docs/DEPLOY.md`. `PUBLIC_DEMO=true` reseeds

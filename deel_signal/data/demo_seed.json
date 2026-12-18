@@ -6657,7 +6657,7 @@
     "stakeholders": "",
     "next_step": null
    },
-   "updated_at": "2026-11-27T10:46:04.757635Z"
+   "updated_at": "2026-12-12T10:34:14.033331Z"
   },
   {
    "domain": "driftwoodmedia.example",
@@ -6882,7 +6882,7 @@
   {
    "domain": "glasswingbio.example",
    "status": "Contacted",
-   "at": "2026-11-18T09:17:48.547766+00:00"
+   "at": "2026-11-25T08:42:06.899115+00:00"
   },
   {
    "domain": "glasswingbio.example",
@@ -7487,26 +7487,6 @@
    "at": "2026-12-13T09:57:20.388288Z"
   },
   {
-   "id": "80b0c08b-c770-4420-8aa4-248c8857f9a4",
-   "domain": "glasswingbio.example",
-   "contact_id": "59e1ac09-5970-4859-86b6-e4ade7ea8d5a",
-   "channel": "call",
-   "step": 1,
-   "outcome": "gatekeeper",
-   "note": "Front desk took a message.",
-   "at": "2026-11-18T09:17:48.547766Z"
-  },
-  {
-   "id": "c9d488b1-cfbf-4360-9cfc-865239194242",
-   "domain": "glasswingbio.example",
-   "contact_id": "59e1ac09-5970-4859-86b6-e4ade7ea8d5a",
-   "channel": "email",
-   "step": 2,
-   "outcome": "bounced",
-   "note": "Email bounced.",
-   "at": "2026-11-20T10:34:14.033331Z"
-  },
-  {
    "id": "d86f40f6-b239-43c7-974c-77a2dd02de92",
    "domain": "glasswingbio.example",
    "contact_id": "168fae12-5ca2-40c9-ab76-07c9b08a4895",
@@ -7525,6 +7505,26 @@
    "outcome": "replied",
    "note": "Replied, open to a call.",
    "at": "2026-11-27T10:46:04.757635Z"
+  },
+  {
+   "id": "80b0c08b-c770-4420-8aa4-248c8857f9a4",
+   "domain": "glasswingbio.example",
+   "contact_id": "59e1ac09-5970-4859-86b6-e4ade7ea8d5a",
+   "channel": "call",
+   "step": 1,
+   "outcome": "gatekeeper",
+   "note": "Front desk took a message.",
+   "at": "2026-12-10T09:17:48.547766Z"
+  },
+  {
+   "id": "c9d488b1-cfbf-4360-9cfc-865239194242",
+   "domain": "glasswingbio.example",
+   "contact_id": "59e1ac09-5970-4859-86b6-e4ade7ea8d5a",
+   "channel": "email",
+   "step": 2,
+   "outcome": "bounced",
+   "note": "Email bounced.",
+   "at": "2026-12-12T10:34:14.033331Z"
   },
   {
    "id": "3d4882a5-ce5b-4a92-b1f5-1707da45e18a",

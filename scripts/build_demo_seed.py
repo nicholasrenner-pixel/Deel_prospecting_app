@@ -367,7 +367,7 @@ STORIES: dict[str, list[list[tuple[str, int]]]] = {
     "booked": [[("book_fast", 9), ("silent", 30)], [("book_reply", 16), ("trying", 4)],
                [("book_slow", 38), ("silent", 36), ("one", 0)]],
     "working": [[("talked", 7), ("trying", 3)], [("replied", 12), ("silent", 33)],
-                [("talked", 5), ("one", 0)], [("replied", 20), ("bounced", 27)]],
+                [("talked", 5), ("one", 0)], [("replied", 20), ("bounced", 5)]],
     "contacted": [[("trying", 6), ("one", 0)], [("one", 1)], [("silent", 41)],
                   [("trying", 4), ("one", 2)], [("silent", 29), ("trying", 8)], [("one", 0)]],
     "nurture_lock_in": [[("talked", 24)]], "nurture": [[("talked", 18)]],

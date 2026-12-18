@@ -26,11 +26,14 @@ BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             "msedge", "google-chrome", "chromium", "chrome"]
 PAGES = {
     "home": "/",
-    "account": "/account?account=lumorapay.example",
-    "contacts": "/contacts?company=lumorapay.example",
-    "sequences": "/sequences?company=lumorapay.example",
+    "account": "/account?account=quillstack.example",
+    "contacts": "/contacts?company=quillstack.example",
+    "sequences": "/sequences?company=quillstack.example",
     "compliance": "/compliance",
     "discovery": "/discovery",
+    "call_mode": "/call_mode",
+    "analytics": "/analytics",
+    "exports": "/exports",
 }
 PORT = 9333
 WIDTH, HEIGHT = 1440, 1600
